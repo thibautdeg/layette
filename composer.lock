@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f95c2238cf1a57c5e131a5f389a871a8",
+    "content-hash": "b81c1ca20f0615f25cb87803b2b29b7b",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -13213,16 +13213,16 @@
         },
         {
             "name": "wotz/laravel-boost-kit",
-            "version": "v0.5.0",
+            "version": "dev-feature/interface-foundations",
             "source": {
                 "type": "git",
                 "url": "https://github.com/wotzebra/laravel-boost-kit.git",
-                "reference": "782a5c59bb4852cce6993c217cd72b0236e0783d"
+                "reference": "c5399a2201da7e7fcf6e8bf29407c2ff9993bf8b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/wotzebra/laravel-boost-kit/zipball/782a5c59bb4852cce6993c217cd72b0236e0783d",
-                "reference": "782a5c59bb4852cce6993c217cd72b0236e0783d",
+                "url": "https://api.github.com/repos/wotzebra/laravel-boost-kit/zipball/c5399a2201da7e7fcf6e8bf29407c2ff9993bf8b",
+                "reference": "c5399a2201da7e7fcf6e8bf29407c2ff9993bf8b",
                 "shasum": ""
             },
             "require": {
@@ -13264,14 +13264,16 @@
             ],
             "support": {
                 "issues": "https://github.com/wotzebra/laravel-boost-kit/issues",
-                "source": "https://github.com/wotzebra/laravel-boost-kit/tree/v0.5.0"
+                "source": "https://github.com/wotzebra/laravel-boost-kit/tree/feature/interface-foundations"
             },
-            "time": "2026-03-24T09:04:36+00:00"
+            "time": "2026-12-18T20:50:37+00:00"
         }
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "wotz/laravel-boost-kit": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
