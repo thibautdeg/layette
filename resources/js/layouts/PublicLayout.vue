@@ -49,12 +49,12 @@ function handleLogout() {
     >
         <header class="relative z-30">
             <div
-                class="mx-auto flex h-20 w-full items-center justify-between gap-3 px-5"
+                class="mx-auto flex h-16 w-full items-center justify-between gap-3 px-5"
                 :class="wide ? 'max-w-3xl' : 'max-w-2xl'"
             >
                 <Link
                     :href="home()"
-                    class="font-display text-[2rem] leading-none font-bold tracking-tight text-ink"
+                    class="font-display text-[1.75rem] leading-none font-bold tracking-tight text-ink"
                 >
                     layette
                 </Link>
@@ -63,7 +63,7 @@ function handleLogout() {
                     <DropdownMenuTrigger as-child>
                         <button
                             type="button"
-                            class="inline-flex h-11 pressable items-center gap-2 rounded-2xl bg-white px-3 text-sm font-extrabold chunky-sm"
+                            class="inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-sm font-bold"
                             data-test="account-menu"
                         >
                             <CircleUser class="size-5" />
@@ -147,23 +147,22 @@ function handleLogout() {
                 <Link
                     v-else
                     :href="login()"
-                    class="inline-flex h-11 pressable items-center gap-2 rounded-2xl bg-white px-4 text-sm font-extrabold chunky-sm"
+                    class="inline-flex h-11 items-center px-2 text-sm font-bold underline-offset-4 hover:underline"
                 >
-                    <CircleUser class="size-5" />
                     Aanmelden
                 </Link>
             </div>
         </header>
 
         <main
-            class="relative mx-auto w-full px-5 pt-2 pb-10"
+            class="relative mx-auto w-full px-5 pt-2 pb-12"
             :class="wide ? 'max-w-3xl' : 'max-w-2xl'"
         >
             <slot />
         </main>
 
         <footer
-            class="relative pb-10 text-center font-display text-base font-semibold text-bark"
+            class="relative pb-8 text-center text-sm font-semibold text-bark"
         >
             Met liefde gemaakt voor ons kleintje
         </footer>

@@ -4,6 +4,7 @@ import { ref } from 'vue';
 import AccountContributionController from '@/actions/App/Http/Controllers/AccountContributionController';
 import ContributionInstructionController from '@/actions/App/Http/Controllers/ContributionInstructionController';
 import GiftListController from '@/actions/App/Http/Controllers/GiftListController';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import InputError from '@/components/InputError.vue';
 import PaymentQr from '@/components/PaymentQr.vue';
 import { Badge } from '@/components/ui/badge';
@@ -85,21 +86,31 @@ function submitEdit() {
         );
 }
 
-function cancelContribution(contribution: ContributionInfo) {
-    if (
-        !confirm(
-            `Ben je zeker dat je je ${contribution.type === 'purchase' ? 'reservatie' : 'bijdrage'} voor "${contribution.gift.title}" wil annuleren?`,
-        )
-    ) {
+const cancelTarget = ref<ContributionInfo | null>(null);
+const cancelOpen = ref(false);
+const cancelling = ref(false);
+
+function askToCancel(contribution: ContributionInfo) {
+    cancelTarget.value = contribution;
+    cancelOpen.value = true;
+}
+
+function cancelContribution() {
+    if (!cancelTarget.value) {
         return;
     }
 
     router.delete(
         AccountContributionController.destroy.url({
-            contribution: contribution.id,
+            contribution: cancelTarget.value.id,
         }),
         {
             preserveScroll: true,
+            onStart: () => (cancelling.value = true),
+            onFinish: () => {
+                cancelling.value = false;
+                cancelOpen.value = false;
+            },
         },
     );
 }
@@ -112,7 +123,7 @@ function cancelContribution(contribution: ContributionInfo) {
         v-if="contributions.length === 0"
         class="rounded-3xl border-dashed bg-white p-6 text-center font-semibold inked"
     >
-        <p>Je hebt nog geen bijdragen gedaan.</p>
+        <p>Je hebt nog niets gegeven of gereserveerd.</p>
         <Button as-child class="mt-4 rounded-full font-bold">
             <Link :href="GiftListController.view({ giftList: listSlug })">
                 Bekijk de cadeaus
@@ -191,12 +202,7 @@ function cancelContribution(contribution: ContributionInfo) {
                         v-if="contribution.qr_svg"
                         :qr-svg="contribution.qr_svg"
                         class="my-3"
-                    >
-                        <template #fallback>
-                            Liever zelf overtypen? Alle gegevens staan bij de
-                            betaalinstructies hieronder.
-                        </template>
-                    </PaymentQr>
+                    />
 
                     <p class="text-muted-foreground">
                         Referentie:
@@ -248,8 +254,8 @@ function cancelContribution(contribution: ContributionInfo) {
                             <DialogHeader>
                                 <DialogTitle>Bijdrage aanpassen</DialogTitle>
                                 <DialogDescription>
-                                    Je kan je persoonlijk woordje aanpassen
-                                    zolang de bijdrage niet bevestigd is.
+                                    Dit kan zolang de ouders je bijdrage nog
+                                    niet bevestigd hebben.
                                 </DialogDescription>
                             </DialogHeader>
                             <form
@@ -258,12 +264,13 @@ function cancelContribution(contribution: ContributionInfo) {
                             >
                                 <div class="grid gap-2">
                                     <Label for="edit-together-with"
-                                        >Ik geef samen met…</Label
+                                        >Samen met (optioneel)</Label
                                     >
                                     <Input
                                         id="edit-together-with"
                                         v-model="editForm.together_with"
-                                        placeholder="Bijvoorbeeld: Marcel"
+                                        class="text-base"
+                                        placeholder="Bijvoorbeeld: oma en opa"
                                     />
                                     <InputError
                                         :message="editForm.errors.together_with"
@@ -271,14 +278,15 @@ function cancelContribution(contribution: ContributionInfo) {
                                 </div>
                                 <div class="grid gap-2">
                                     <Label for="edit-message"
-                                        >Persoonlijk woordje</Label
+                                        >Een woordje voor de ouders
+                                        (optioneel)</Label
                                     >
                                     <textarea
                                         id="edit-message"
                                         v-model="editForm.message"
                                         rows="3"
                                         maxlength="1000"
-                                        class="w-full resize-none bg-cream px-3 py-2.5 text-[15px]"
+                                        class="w-full resize-y bg-cream px-3 py-2.5 text-base"
                                     ></textarea>
                                     <InputError
                                         :message="editForm.errors.message"
@@ -288,7 +296,7 @@ function cancelContribution(contribution: ContributionInfo) {
                                     <Button
                                         type="submit"
                                         :disabled="editForm.processing"
-                                        >Bewaren</Button
+                                        >Wijzigingen bewaren</Button
                                     >
                                 </DialogFooter>
                             </form>
@@ -298,13 +306,39 @@ function cancelContribution(contribution: ContributionInfo) {
                     <Button
                         variant="ghost"
                         size="sm"
-                        class="text-destructive"
-                        @click="cancelContribution(contribution)"
+                        class="text-red-700 underline-offset-4 hover:underline"
+                        @click="askToCancel(contribution)"
                     >
-                        Annuleren
+                        {{
+                            contribution.type === 'purchase'
+                                ? 'Reservatie annuleren'
+                                : 'Bijdrage annuleren'
+                        }}
                     </Button>
                 </div>
             </CardContent>
         </Card>
     </div>
+
+    <ConfirmDialog
+        v-model:open="cancelOpen"
+        playful
+        :title="
+            cancelTarget?.type === 'purchase'
+                ? 'Je reservatie annuleren?'
+                : 'Je bijdrage annuleren?'
+        "
+        :description="
+            cancelTarget
+                ? `Voor ${cancelTarget.gift.title}. Dit kan je niet ongedaan maken.`
+                : undefined
+        "
+        :confirm-label="
+            cancelTarget?.type === 'purchase'
+                ? 'Ja, annuleer mijn reservatie'
+                : 'Ja, annuleer mijn bijdrage'
+        "
+        :processing="cancelling"
+        @confirm="cancelContribution"
+    />
 </template>

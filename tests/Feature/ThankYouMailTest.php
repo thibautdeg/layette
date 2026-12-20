@@ -14,7 +14,7 @@ test('the donor gets a thank-you mail when their contribution is confirmed manua
 
     $this->post(route('admin.contributions.confirm', ['contribution' => $contribution]));
 
-    Mail::assertSent(ContributionThankYouMail::class, fn (ContributionThankYouMail $mail) => $mail->hasTo($contribution->user->email));
+    Mail::assertSent(ContributionThankYouMail::class, fn (ContributionThankYouMail $mail) => $mail->hasTo($contribution->email));
 });
 
 test('the donor gets a thank-you mail when the bank import matches their payment', function () {

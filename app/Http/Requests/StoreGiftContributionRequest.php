@@ -26,6 +26,17 @@ class StoreGiftContributionRequest extends FormRequest
                 'min:100',
                 'max:1000000',
             ],
+            'name' => [
+                $this->isGuest() ? 'required' : 'exclude',
+                'string',
+                'max:255',
+            ],
+            'email' => [
+                $this->isGuest() ? 'required' : 'exclude',
+                'string',
+                'email',
+                'max:255',
+            ],
             'message' => [
                 'nullable',
                 'string',
@@ -45,6 +56,9 @@ class StoreGiftContributionRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'name.required' => 'Vul je naam in, zodat de ouders weten van wie het komt.',
+            'email.required' => 'Vul je mailadres in. Daar sturen we de bevestiging naar.',
+            'email.email' => 'Vul een geldig mailadres in, bijvoorbeeld naam@voorbeeld.be.',
             'amount.required' => 'Vul een bedrag in.',
             'amount.min' => 'Geef een bedrag van minstens 1 euro op.',
             'amount.max' => 'Dat bedrag is te hoog.',
@@ -56,9 +70,16 @@ class StoreGiftContributionRequest extends FormRequest
     {
         return new ContributionData(
             type: $this->enum('type', ContributionType::class),
+            name: $this->isGuest() ? $this->string('name')->trim()->toString() : $this->user()->name,
+            email: $this->isGuest() ? $this->string('email')->trim()->lower()->toString() : $this->user()->email,
             amount: $this->filled('amount') ? $this->integer('amount') : null,
             message: $this->filled('message') ? $this->string('message')->trim()->toString() : null,
             togetherWith: $this->filled('together_with') ? $this->string('together_with')->trim()->toString() : null,
         );
+    }
+
+    protected function isGuest(): bool
+    {
+        return $this->user() === null;
     }
 }

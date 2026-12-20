@@ -5,8 +5,8 @@ Je {{ $contribution->isFree() ? 'vrije bijdrage' : 'bijdrage' }} van **€ {{ nu
 
 We zijn er superblij mee — dikke merci!
 
-<x-mail::button :url="route('account.contributions')">
-Mijn bijdragen bekijken
+<x-mail::button :url="$contribution->instructionsUrl()">
+Mijn bijdrage bekijken
 </x-mail::button>
 
 Veel liefs<br>

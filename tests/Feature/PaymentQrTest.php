@@ -125,5 +125,5 @@ test('the received mail for a free contribution contains the payment details', f
     expect($rendered)
         ->toContain($giftList->formattedIban())
         ->toContain($contribution->reference)
-        ->toContain('vrije bijdrage');
+        ->toContain('voor de spaarpot');
 });

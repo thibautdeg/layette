@@ -30,7 +30,7 @@ class ContributionController extends Controller
                 'type' => $contribution->type->value,
                 'type_label' => $contribution->type->label(),
                 'name' => $contribution->displayName(),
-                'email' => $contribution->user->email,
+                'email' => $contribution->email,
                 'amount' => $contribution->amount,
                 'message' => $contribution->message,
                 'status' => $contribution->status->value,
@@ -58,14 +58,9 @@ class ContributionController extends Controller
         ]);
     }
 
-    /**
-     * Without an IBAN or Wero number, donors get payment instructions they cannot act on.
-     */
     protected function paymentDetailsMissing(): bool
     {
-        $giftList = GiftList::current();
-
-        return $giftList->iban === null && $giftList->wero_phone === null;
+        return GiftList::current()->iban === null;
     }
 
     /**

@@ -15,6 +15,7 @@ import GiftController from '@/actions/App/Http/Controllers/Admin/GiftController'
 import GiftOrderController from '@/actions/App/Http/Controllers/Admin/GiftOrderController';
 import GiftPreviewController from '@/actions/App/Http/Controllers/Admin/GiftPreviewController';
 import GiftVisibilityController from '@/actions/App/Http/Controllers/Admin/GiftVisibilityController';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -158,17 +159,27 @@ function toggleVisibility(gift: GiftInfo) {
     );
 }
 
-function destroy(gift: GiftInfo) {
-    if (
-        !confirm(
-            `"${gift.title}" en alle bijhorende bijdragen verwijderen? Dit kan niet ongedaan gemaakt worden.`,
-        )
-    ) {
+const deleteTarget = ref<GiftInfo | null>(null);
+const deleteOpen = ref(false);
+const deleting = ref(false);
+
+function askToDestroy(gift: GiftInfo) {
+    deleteTarget.value = gift;
+    deleteOpen.value = true;
+}
+
+function destroy() {
+    if (!deleteTarget.value) {
         return;
     }
 
-    router.delete(GiftController.destroy.url({ gift: gift.id }), {
+    router.delete(GiftController.destroy.url({ gift: deleteTarget.value.id }), {
         preserveScroll: true,
+        onStart: () => (deleting.value = true),
+        onFinish: () => {
+            deleting.value = false;
+            deleteOpen.value = false;
+        },
     });
 }
 
@@ -215,14 +226,14 @@ function onImageChange(event: Event) {
             v-if="gifts.length === 0"
             class="rounded-md bg-muted p-4 text-sm text-muted-foreground"
         >
-            Nog geen cadeaus. Voeg je eerste cadeau toe!
+            Nog geen cadeaus. Kies ‘Nieuw cadeau’ om het eerste toe te voegen.
         </p>
 
         <div class="flex flex-col gap-3">
             <Card
                 v-for="(gift, index) in gifts"
                 :key="gift.id"
-                :class="{ 'opacity-60': gift.is_hidden }"
+                :class="{ 'border-dashed': gift.is_hidden }"
             >
                 <CardContent class="flex items-center gap-4 p-4">
                     <div class="flex flex-col gap-1">
@@ -230,17 +241,19 @@ function onImageChange(event: Event) {
                             variant="ghost"
                             size="icon-sm"
                             :disabled="index === 0"
+                            :aria-label="`${gift.title} omhoog verplaatsen`"
                             @click="move(gift, -1)"
                         >
-                            <ArrowUp class="size-4" />
+                            <ArrowUp class="size-4" aria-hidden="true" />
                         </Button>
                         <Button
                             variant="ghost"
                             size="icon-sm"
                             :disabled="index === gifts.length - 1"
+                            :aria-label="`${gift.title} omlaag verplaatsen`"
                             @click="move(gift, 1)"
                         >
-                            <ArrowDown class="size-4" />
+                            <ArrowDown class="size-4" aria-hidden="true" />
                         </Button>
                     </div>
 
@@ -257,6 +270,10 @@ function onImageChange(event: Event) {
                             <Badge variant="outline">{{
                                 gift.status_label
                             }}</Badge>
+                            <Badge v-if="gift.is_hidden" variant="secondary">
+                                <EyeOff class="size-3" aria-hidden="true" />
+                                Verborgen
+                            </Badge>
                         </div>
                         <p class="text-sm text-muted-foreground">
                             {{ formatEuro(gift.price) }}
@@ -281,27 +298,34 @@ function onImageChange(event: Event) {
                             :title="
                                 gift.is_hidden ? 'Opnieuw tonen' : 'Verbergen'
                             "
+                            :aria-label="`${gift.title} ${gift.is_hidden ? 'opnieuw tonen' : 'verbergen'}`"
                             @click="toggleVisibility(gift)"
                         >
-                            <EyeOff v-if="gift.is_hidden" class="size-4" />
-                            <Eye v-else class="size-4" />
+                            <Eye
+                                v-if="gift.is_hidden"
+                                class="size-4"
+                                aria-hidden="true"
+                            />
+                            <EyeOff v-else class="size-4" aria-hidden="true" />
                         </Button>
                         <Button
                             variant="ghost"
                             size="icon-sm"
                             title="Aanpassen"
+                            :aria-label="`${gift.title} aanpassen`"
                             @click="openEdit(gift)"
                         >
-                            <Pencil class="size-4" />
+                            <Pencil class="size-4" aria-hidden="true" />
                         </Button>
                         <Button
                             variant="ghost"
                             size="icon-sm"
                             title="Verwijderen"
+                            :aria-label="`${gift.title} verwijderen`"
                             class="text-destructive"
-                            @click="destroy(gift)"
+                            @click="askToDestroy(gift)"
                         >
-                            <Trash2 class="size-4" />
+                            <Trash2 class="size-4" aria-hidden="true" />
                         </Button>
                     </div>
                 </CardContent>
@@ -436,4 +460,18 @@ function onImageChange(event: Event) {
             </form>
         </DialogContent>
     </Dialog>
+
+    <ConfirmDialog
+        v-model:open="deleteOpen"
+        :title="deleteTarget ? `${deleteTarget.title} verwijderen?` : ''"
+        :description="
+            deleteTarget && deleteTarget.contribution_count > 0
+                ? `Ook de ${deleteTarget.contribution_count} bijhorende bijdragen worden verwijderd. Dit kan je niet ongedaan maken.`
+                : 'Dit kan je niet ongedaan maken.'
+        "
+        cancel-label="Nee, bewaren"
+        confirm-label="Ja, verwijder het cadeau"
+        :processing="deleting"
+        @confirm="destroy"
+    />
 </template>

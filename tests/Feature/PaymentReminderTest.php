@@ -30,7 +30,7 @@ test('a first reminder goes out after three days', function () {
 
     Mail::assertSent(
         ContributionPaymentReminderMail::class,
-        fn (ContributionPaymentReminderMail $mail) => $mail->hasTo($contribution->user->email),
+        fn (ContributionPaymentReminderMail $mail) => $mail->hasTo($contribution->email),
     );
 
     $dbContribution = Contribution::find($contribution->id);

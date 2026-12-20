@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountContributionController;
+use App\Http\Controllers\ContributionCancellationController;
 use App\Http\Controllers\ContributionInstructionController;
 use App\Http\Controllers\FreeContributionController;
 use App\Http\Controllers\GiftContributionController;
@@ -35,21 +36,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(PreventSearchIndexing::class)->group(function () {
     Route::get('lijst/{giftList:slug}', [GiftListController::class, 'view'])->name('list.view');
 
-    Route::scopeBindings()->middleware('auth')->group(function () {
+    Route::scopeBindings()->group(function () {
         Route::get('lijst/{giftList:slug}/cadeau/{gift}', [GiftContributionController::class, 'create'])->name('list.contribute.create');
         Route::post('lijst/{giftList:slug}/cadeau/{gift}', [GiftContributionController::class, 'store'])
             ->middleware('throttle:10,1')
             ->name('list.contribute.store');
     });
 
-    Route::middleware('auth')->group(function () {
-        Route::get('lijst/{giftList:slug}/vrije-bijdrage', [FreeContributionController::class, 'create'])->name('list.free.create');
-        Route::post('lijst/{giftList:slug}/vrije-bijdrage', [FreeContributionController::class, 'store'])
-            ->middleware('throttle:10,1')
-            ->name('list.free.store');
-    });
+    Route::get('lijst/{giftList:slug}/vrije-bijdrage', [FreeContributionController::class, 'create'])->name('list.free.create');
+    Route::post('lijst/{giftList:slug}/vrije-bijdrage', [FreeContributionController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('list.free.store');
 
     Route::get('bijdrage/{contribution:reference}', [ContributionInstructionController::class, 'view'])->name('contribution.instructions');
+    Route::post('bijdrage/{contribution:reference}/annuleren', [ContributionCancellationController::class, 'store'])
+        ->middleware(['signed', 'throttle:10,1'])
+        ->name('contribution.cancel');
 
     Route::middleware('auth')->group(function () {
         Route::redirect('mijn', '/mijn/bijdragen');

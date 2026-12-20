@@ -21,7 +21,6 @@ interface GiftListInfo {
     photo_url: string | null;
     iban: string | null;
     account_holder: string | null;
-    wero_phone: string | null;
     is_closed: boolean;
 }
 
@@ -44,7 +43,6 @@ const form = useForm({
     intro: props.giftList.intro ?? '',
     iban: props.giftList.iban ?? '',
     account_holder: props.giftList.account_holder ?? '',
-    wero_phone: props.giftList.wero_phone ?? '',
     is_closed: props.giftList.is_closed,
     photo: null as File | null,
 });
@@ -62,7 +60,6 @@ function submit() {
         intro: data.intro === '' ? null : data.intro,
         iban: data.iban === '' ? null : data.iban.replace(/\s/g, ''),
         account_holder: data.account_holder === '' ? null : data.account_holder,
-        wero_phone: data.wero_phone === '' ? null : data.wero_phone,
         is_closed: data.is_closed,
         ...(data.photo ? { photo: data.photo } : {}),
     })).post(GiftListSettingController.update.url(), { preserveScroll: true });
@@ -87,11 +84,23 @@ function submit() {
                     <Input
                         :model-value="giftList.url"
                         readonly
+                        aria-label="Deelbare link"
                         class="font-mono text-sm"
                     />
-                    <Button variant="outline" size="icon" @click="copyUrl">
-                        <Check v-if="copied" class="size-4 text-green-600" />
-                        <Copy v-else class="size-4" />
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        :aria-label="
+                            copied ? 'Link gekopieerd' : 'Kopieer de link'
+                        "
+                        @click="copyUrl"
+                    >
+                        <Check
+                            v-if="copied"
+                            class="size-4 text-green-800"
+                            aria-hidden="true"
+                        />
+                        <Copy v-else class="size-4" aria-hidden="true" />
                     </Button>
                 </div>
                 <p class="mt-2 text-sm text-muted-foreground">
@@ -188,16 +197,6 @@ function submit() {
                             v-model="form.account_holder"
                         />
                         <InputError :message="form.errors.account_holder" />
-                    </div>
-
-                    <div class="grid gap-2">
-                        <Label for="list-wero-phone">Wero gsm-nummer</Label>
-                        <Input
-                            id="list-wero-phone"
-                            v-model="form.wero_phone"
-                            placeholder="+32 470 12 34 56"
-                        />
-                        <InputError :message="form.errors.wero_phone" />
                     </div>
 
                     <label class="flex items-center gap-2 text-sm">

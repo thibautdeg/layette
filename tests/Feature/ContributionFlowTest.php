@@ -9,32 +9,70 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 
-test('guests are sent to the login page with context before they can contribute', function () {
+test('a guest can open the gift page without an account', function () {
     $giftList = GiftList::factory()->create();
     $gift = Gift::factory()->for($giftList)->create();
 
     $this->get(route('list.contribute.create', ['giftList' => $giftList->slug, 'gift' => $gift]))
-        ->assertRedirect(route('login', ['bedoeling' => 'bijdragen']));
+        ->assertSuccessful();
+});
+
+test('a guest can contribute with only a name and an email address', function () {
+    Mail::fake();
+
+    $giftList = GiftList::factory()->create();
+    $gift = Gift::factory()->for($giftList)->create(['price' => 10000]);
+
+    $response = $this->post(route('list.contribute.store', ['giftList' => $giftList->slug, 'gift' => $gift]), [
+        'type' => 'contribution',
+        'amount' => 2500,
+        'name' => 'Tante Lies',
+        'email' => 'Lies@Example.be',
+    ]);
+
+    $dbContribution = Contribution::query()->sole();
+
+    $response->assertRedirect($dbContribution->instructionsUrl());
+
+    expect($dbContribution->user_id)->toBeNull()
+        ->and($dbContribution->name)->toBe('Tante Lies')
+        ->and($dbContribution->email)->toBe('lies@example.be')
+        ->and($dbContribution->amount)->toBe(2500);
+
+    Mail::assertSent(ContributionReceivedMail::class, fn (ContributionReceivedMail $mail) => $mail->hasTo('lies@example.be'));
+});
+
+test('a guest has to give a name and a valid email address', function () {
+    $giftList = GiftList::factory()->create();
+    $gift = Gift::factory()->for($giftList)->create(['price' => 10000]);
 
     $this->post(route('list.contribute.store', ['giftList' => $giftList->slug, 'gift' => $gift]), [
         'type' => 'contribution',
-        'amount' => 1000,
-    ])->assertRedirect(route('login', ['bedoeling' => 'bijdragen']));
+        'amount' => 2500,
+        'name' => '',
+        'email' => 'geen-mailadres',
+    ])->assertSessionHasErrors(['name', 'email']);
+
+    expect(Contribution::query()->count())->toBe(0);
 });
 
-test('after logging in the donor continues to the gift they wanted to contribute to', function () {
+test('a signed in donor gives with the name and email address of their account', function () {
     $user = donor();
     $giftList = GiftList::factory()->create();
-    $gift = Gift::factory()->for($giftList)->create();
+    $gift = Gift::factory()->for($giftList)->create(['price' => 10000]);
 
-    $contributeUrl = route('list.contribute.create', ['giftList' => $giftList->slug, 'gift' => $gift]);
+    $this->actingAs($user)
+        ->post(route('list.contribute.store', ['giftList' => $giftList->slug, 'gift' => $gift]), [
+            'type' => 'contribution',
+            'amount' => 2500,
+            'name' => 'Iemand anders',
+            'email' => 'iemand@example.be',
+        ])->assertRedirect();
 
-    $this->get($contributeUrl);
+    $dbContribution = Contribution::query()->sole();
 
-    $this->post(route('login.store'), [
-        'email' => $user->email,
-        'password' => 'password',
-    ])->assertRedirect($contributeUrl);
+    expect($dbContribution->name)->toBe($user->name)
+        ->and($dbContribution->email)->toBe($user->email);
 });
 
 test('a registered donor can announce a contribution to a gift', function () {
@@ -51,7 +89,7 @@ test('a registered donor can announce a contribution to a gift', function () {
 
     $dbContribution = Contribution::query()->sole();
 
-    $response->assertRedirect(route('contribution.instructions', ['contribution' => $dbContribution->reference]));
+    $response->assertRedirect($dbContribution->instructionsUrl());
 
     expect($dbContribution->user_id)->toBe($user->id)
         ->and($dbContribution->name)->toBe($user->name)
@@ -215,6 +253,13 @@ test('the instruction page is visible for the donor who contributed', function (
 
     $this->get(route('contribution.instructions', ['contribution' => $contribution->reference]))
         ->assertSuccessful();
+});
+
+test('the instruction page of a guest contribution is not visible to other guests without a signed link', function () {
+    $contribution = Contribution::factory()->create(['user_id' => null]);
+
+    $this->get(route('contribution.instructions', ['contribution' => $contribution->reference]))
+        ->assertForbidden();
 });
 
 test('the instruction page is not visible to others without a signed link', function () {

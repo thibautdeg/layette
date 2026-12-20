@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,13 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['sidebar_state']);
 
         $middleware->redirectGuestsTo(function (Request $request): string {
-            if ($request->routeIs('list.contribute.*') || $request->routeIs('list.free.*')) {
-                return route('login', ['bedoeling' => 'bijdragen']);
-            }
-
             if ($request->routeIs('account.*') || $request->is('mijn')) {
                 return route('login', ['bedoeling' => 'opvolgen']);
             }
@@ -31,7 +26,6 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $middleware->web(append: [
-            HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

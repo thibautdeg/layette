@@ -110,7 +110,6 @@ test('an admin can update the list settings and close the list', function () {
         'intro' => 'Welkom!',
         'iban' => 'BE68539007547034',
         'account_holder' => 'Thibaut & partner',
-        'wero_phone' => '+32470123456',
         'is_closed' => true,
     ])->assertRedirect();
 

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\URL;
 
 /**
  * @property int $id
@@ -22,19 +23,20 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property ContributionType $type
  * @property ContributionStatus $status
  * @property string $name
+ * @property string $email
  * @property string|null $together_with
  * @property int|null $amount
  * @property string|null $message
  * @property int $payment_reminders_sent
  * @property int|null $gift_id
- * @property int $user_id
+ * @property int|null $user_id
  * @property CarbonImmutable|null $confirmed_at
  * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable|null $payment_reminded_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['name', 'together_with', 'amount', 'message'])]
+#[Fillable(['name', 'email', 'together_with', 'amount', 'message'])]
 #[UseEloquentBuilder(ContributionBuilder::class)]
 class Contribution extends Model
 {
@@ -97,6 +99,11 @@ class Contribution extends Model
     public function events(): HasMany
     {
         return $this->hasMany(ContributionEvent::class);
+    }
+
+    public function instructionsUrl(): string
+    {
+        return URL::signedRoute('contribution.instructions', ['contribution' => $this->reference]);
     }
 
     public function logEvent(ContributionEventAction $action, ?User $actor = null): void

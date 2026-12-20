@@ -43,11 +43,6 @@ class UpdateGiftListRequest extends FormRequest
                 'string',
                 'max:255',
             ],
-            'wero_phone' => [
-                'nullable',
-                'string',
-                'max:20',
-            ],
             'is_closed' => [
                 'required',
                 'boolean',

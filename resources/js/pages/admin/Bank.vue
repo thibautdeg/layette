@@ -118,6 +118,7 @@ function ignore(transaction: TransactionInfo) {
                     <div class="flex-1">
                         <Input
                             type="file"
+                            aria-label="Bankafschrift (CSV)"
                             accept=".csv,.txt"
                             @change="onFileChange"
                         />
@@ -194,6 +195,7 @@ function ignore(transaction: TransactionInfo) {
                         <div class="mt-1 flex flex-col gap-2 sm:flex-row">
                             <select
                                 v-model="selectedContribution[transaction.id]"
+                                :aria-label="`Bijdrage voor ${formatEuro(transaction.amount)} op ${transaction.booked_at}`"
                                 class="h-9 flex-1 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                             >
                                 <option value="" disabled selected>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { Gift, Share2 } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { Gift, PiggyBank, Share2 } from '@lucide/vue';
+import { computed } from 'vue';
 import { toast } from 'vue-sonner';
 import FreeContributionController from '@/actions/App/Http/Controllers/FreeContributionController';
 import GiftContributionController from '@/actions/App/Http/Controllers/GiftContributionController';
@@ -45,378 +45,226 @@ const props = defineProps<{
     gifts: GiftInfo[];
 }>();
 
-function progressPercentage(gift: GiftInfo): number {
-    return percentage(gift.pledged, gift.price);
+const availableGifts = computed(() =>
+    props.gifts.filter((gift) => gift.is_available),
+);
+
+const settledGifts = computed(() =>
+    props.gifts.filter(
+        (gift) => gift.status === 'reserved' || gift.status === 'full',
+    ),
+);
+
+const freeContributionUrl = FreeContributionController.create({
+    giftList: props.giftList.slug,
+});
+
+function giftUrl(gift: GiftInfo) {
+    return GiftContributionController.create({
+        giftList: props.giftList.slug,
+        gift: gift.id,
+    });
+}
+
+function tileFor(gift: GiftInfo): string {
+    return tileColor(props.gifts.findIndex((item) => item.id === gift.id));
 }
 
 async function share() {
     const url = window.location.href;
-    const shareData = {
-        title: props.giftList.title,
-        text: 'Neem een kijkje op onze geboortelijst!',
-        url,
-    };
 
     if (navigator.share) {
         try {
-            await navigator.share(shareData);
+            await navigator.share({ title: props.giftList.title, url });
         } catch {
-            // Sharing was dismissed by the user.
+            return;
         }
 
         return;
     }
 
     try {
-        if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(url);
-            toast.success(
-                'Link gekopieerd! Plak hem in WhatsApp of een berichtje.',
-            );
-
-            return;
-        }
-
-        const textarea = document.createElement('textarea');
-        textarea.value = url;
-        textarea.setAttribute('readonly', '');
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-
-        document.body.append(textarea);
-        textarea.select();
-
-        const copied = document.execCommand('copy');
-        textarea.remove();
-
-        if (copied) {
-            toast.success(
-                'Link gekopieerd! Plak hem in WhatsApp of een berichtje.',
-            );
-
-            return;
-        }
+        await navigator.clipboard.writeText(url);
+        toast.success('Link gekopieerd');
     } catch {
-        // Fall through to a visible message below.
+        toast.error('Kopiëren lukte niet. Kopieer de link uit je adresbalk.');
     }
-
-    toast.error('Kopiëren lukte niet. Selecteer de link in je adresbalk.');
 }
-
-const sortBy = ref<'standaard' | 'prijs-op' | 'prijs-af'>('standaard');
-
-function sorted(gifts: GiftInfo[]): GiftInfo[] {
-    if (sortBy.value === 'prijs-op') {
-        return [...gifts].sort((a, b) => a.price - b.price);
-    }
-
-    if (sortBy.value === 'prijs-af') {
-        return [...gifts].sort((a, b) => b.price - a.price);
-    }
-
-    return gifts;
-}
-
-const availableGifts = computed(() =>
-    sorted(props.gifts.filter((gift) => gift.is_available)),
-);
-
-const chosenGifts = computed(() =>
-    props.gifts.filter((gift) => !gift.is_available),
-);
-
-type Filter = 'alles' | 'vrij' | 'samen' | 'geregeld';
-
-const filter = ref<Filter>('alles');
-
-const filters = computed<{ id: Filter; label: string; count: number }[]>(() => [
-    { id: 'alles', label: 'Alles', count: props.gifts.length },
-    {
-        id: 'vrij',
-        label: 'Nog vrij',
-        count: availableGifts.value.filter((gift) => gift.pledged === 0).length,
-    },
-    {
-        id: 'samen',
-        label: 'Samen geven',
-        count: availableGifts.value.filter((gift) => gift.pledged > 0).length,
-    },
-    {
-        id: 'geregeld',
-        label: 'Al geregeld',
-        count: chosenGifts.value.length,
-    },
-]);
-
-const visibleGifts = computed(() => {
-    switch (filter.value) {
-        case 'vrij':
-            return availableGifts.value.filter((gift) => gift.pledged === 0);
-        case 'samen':
-            return availableGifts.value.filter((gift) => gift.pledged > 0);
-        case 'geregeld':
-            return chosenGifts.value;
-        default:
-            return [...availableGifts.value, ...chosenGifts.value];
-    }
-});
-
-const listProgress = computed(() =>
-    percentage(chosenGifts.value.length, props.gifts.length),
-);
-
-function tileFor(gift: GiftInfo): string {
-    return tileColor(props.gifts.findIndex((item) => item.id === gift.id));
-}
-
-function statusPill(gift: GiftInfo): { label: string; class: string } {
-    if (props.giftList.is_closed) {
-        return { label: 'Afgesloten', class: 'bg-ink text-cream' };
-    }
-
-    if (!gift.is_available) {
-        return { label: gift.status_label, class: 'bg-ink text-cream' };
-    }
-
-    if (gift.pledged > 0) {
-        return {
-            label: `Samen geven · ${progressPercentage(gift)}%`,
-            class: 'bg-cream',
-        };
-    }
-
-    return {
-        label: gift.allows_purchase ? 'Nog vrij' : 'Samen geven',
-        class: 'bg-mint',
-    };
-}
-
-const giftSectionIntro = computed(() => {
-    if (props.giftList.is_closed) {
-        return 'De lijst is afgesloten. Dankjewel voor alle liefde!';
-    }
-
-    if (props.gifts.length === 0) {
-        return 'Er staan nog geen cadeaus op de lijst.';
-    }
-
-    if (availableGifts.value.length === 0) {
-        return 'Alles is gekozen. Een vrije bijdrage kan nog altijd.';
-    }
-
-    return 'Kies een cadeau en geef het volledig of leg samen bij.';
-});
 </script>
 
 <template>
-    <div class="flex flex-col gap-6">
-        <Head :title="giftList.title" />
+    <Head :title="giftList.title" />
 
-        <section
-            class="relative mt-3 flex flex-col gap-4 rounded-[28px] bg-cream p-5 chunky-lg sm:p-7"
-        >
-            <span
-                v-if="giftList.baby_gender"
-                class="absolute -top-4 right-4 rounded-full bg-sky px-3.5 py-1 font-display text-[15px] font-semibold inked"
-            >
-                {{ giftList.baby_gender.emoji }}
-                {{ giftList.baby_gender.label }}
-            </span>
-
+    <div class="flex flex-col gap-8">
+        <section class="flex flex-col gap-3">
             <div class="flex items-center gap-4">
                 <img
                     v-if="giftList.photo_url"
                     :src="giftList.photo_url"
                     alt=""
-                    class="size-20 shrink-0 rounded-full object-cover inked sm:size-24"
+                    class="size-16 shrink-0 rounded-full object-cover inked"
                 />
-                <div class="flex min-w-0 flex-col gap-1">
-                    <span
-                        class="text-xs font-extrabold tracking-[0.1em] uppercase"
-                    >
-                        {{
-                            giftList.baby_name
-                                ? 'De babylijst van'
-                                : 'Welkom op'
-                        }}
-                    </span>
+                <div class="min-w-0">
                     <h1
-                        class="font-display text-5xl leading-none font-bold break-words sm:text-6xl"
+                        class="font-display text-4xl leading-none font-bold break-words"
                     >
                         {{ giftList.baby_name ?? giftList.title }}
                     </h1>
-                    <span
-                        v-if="giftList.baby_name"
-                        class="font-display text-lg font-semibold text-bark"
+                    <p
+                        v-if="giftList.baby_name || giftList.baby_gender"
+                        class="mt-1 font-semibold text-bark"
                     >
-                        {{ giftList.title }}
-                    </span>
+                        <template v-if="giftList.baby_name">
+                            {{ giftList.title }}
+                        </template>
+                        <template
+                            v-if="giftList.baby_name && giftList.baby_gender"
+                        >
+                            ·
+                        </template>
+                        <template v-if="giftList.baby_gender">
+                            {{ giftList.baby_gender.emoji }}
+                            {{ giftList.baby_gender.label }}
+                        </template>
+                    </p>
                 </div>
             </div>
 
             <p
                 v-if="giftList.intro"
-                class="leading-6 font-semibold whitespace-pre-line"
+                class="leading-relaxed whitespace-pre-line"
             >
                 {{ giftList.intro }}
             </p>
 
-            <div v-if="gifts.length > 0" class="flex flex-col gap-1.5">
-                <div class="flex justify-between gap-3 text-sm font-extrabold">
-                    <span>
-                        {{ chosenGifts.length }} van {{ gifts.length }}
-                        cadeautjes geregeld
-                    </span>
-                    <span>{{ listProgress }}%</span>
-                </div>
-                <div
-                    class="h-4 overflow-hidden rounded-full bg-white inked"
-                    role="progressbar"
-                    :aria-valuenow="listProgress"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    aria-label="Hoeveel cadeautjes al geregeld zijn"
-                >
-                    <div
-                        class="h-full bg-tangerine"
-                        :class="
-                            listProgress > 0 && listProgress < 100
-                                ? 'border-r-[2.5px] border-ink'
-                                : ''
-                        "
-                        :style="{ width: `${listProgress}%` }"
-                    />
-                </div>
-            </div>
-
             <button
                 type="button"
-                class="inline-flex h-11 pressable items-center justify-center gap-2 self-start rounded-2xl bg-white px-4 text-sm font-extrabold chunky-sm"
+                class="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold underline underline-offset-4"
                 @click="share"
             >
-                <Share2 class="size-4" />
+                <Share2 class="size-4" aria-hidden="true" />
                 Deel de lijst
             </button>
         </section>
 
-        <section id="cadeaus" class="flex scroll-mt-20 flex-col gap-4">
-            <div class="flex flex-col gap-1">
-                <h2 class="font-display text-2xl font-bold">Cadeautjes</h2>
-                <p class="text-sm font-semibold text-bark">
-                    {{ giftSectionIntro }}
-                </p>
-            </div>
+        <p
+            v-if="giftList.is_closed"
+            class="rounded-2xl bg-white p-4 text-center font-semibold inked"
+        >
+            De lijst is afgesloten. Dankjewel voor alle liefde.
+        </p>
 
-            <div
-                v-if="gifts.length > 0"
-                class="flex flex-wrap items-center gap-2 pr-1 pb-1"
-            >
-                <button
-                    v-for="option in filters"
-                    :key="option.id"
-                    type="button"
-                    class="h-11 pressable rounded-full px-4 text-sm font-extrabold chunky-sm"
-                    :class="
-                        filter === option.id
-                            ? 'bg-ink text-cream'
-                            : 'bg-white text-ink'
-                    "
-                    :aria-pressed="filter === option.id"
-                    @click="filter = option.id"
+        <section
+            v-else
+            class="flex flex-col gap-3"
+            aria-labelledby="gifts-heading"
+        >
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h2 id="gifts-heading" class="font-display text-2xl font-bold">
+                    Kies een cadeau
+                </h2>
+                <Link
+                    :href="freeContributionUrl"
+                    class="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4"
                 >
-                    {{ option.label }}
-                    <span class="opacity-70">{{ option.count }}</span>
-                </button>
-
-                <select
-                    v-if="availableGifts.length > 5 && filter !== 'geregeld'"
-                    v-model="sortBy"
-                    aria-label="Sorteren"
-                    class="h-11 rounded-full px-3 text-sm sm:ml-auto"
-                >
-                    <option value="standaard">Onze volgorde</option>
-                    <option value="prijs-op">Prijs: laag naar hoog</option>
-                    <option value="prijs-af">Prijs: hoog naar laag</option>
-                </select>
+                    Of kies zelf een bedrag
+                </Link>
             </div>
 
             <p
-                v-if="gifts.length > 0 && visibleGifts.length === 0"
-                class="rounded-3xl border-dashed bg-white p-5 text-center text-sm font-bold inked"
+                v-if="availableGifts.length === 0"
+                class="rounded-2xl bg-white p-4 text-center font-semibold inked"
             >
-                Hier staat (nog) niets.
+                {{
+                    gifts.length === 0
+                        ? 'Er staan nog geen cadeaus op de lijst.'
+                        : 'Alle cadeaus zijn al geregeld.'
+                }}
             </p>
 
-            <div
-                v-if="visibleGifts.length > 0"
-                class="grid grid-cols-2 gap-3.5 sm:grid-cols-3"
-            >
-                <template v-for="gift in visibleGifts" :key="gift.id">
-                    <component
-                        :is="gift.is_available ? Link : 'div'"
-                        :href="
-                            gift.is_available
-                                ? GiftContributionController.create({
-                                      giftList: giftList.slug,
-                                      gift: gift.id,
-                                  })
-                                : undefined
-                        "
-                        class="flex min-w-0 flex-col gap-2 rounded-[22px] bg-white p-2.5 text-ink"
-                        :class="
-                            gift.is_available
-                                ? 'pressable chunky'
-                                : 'border-dashed opacity-75 inked'
-                        "
+            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <li v-for="gift in availableGifts" :key="gift.id">
+                    <Link
+                        :href="giftUrl(gift)"
+                        class="flex h-full pressable flex-col overflow-hidden rounded-2xl bg-white chunky-sm"
                     >
-                        <div
-                            class="flex h-28 items-center justify-center overflow-hidden rounded-2xl sm:h-32"
-                            :class="
-                                gift.is_available ? tileFor(gift) : 'bg-sand'
-                            "
+                        <span
+                            class="flex aspect-[4/3] items-center justify-center"
+                            :class="gift.image_url ? 'bg-white' : tileFor(gift)"
                         >
                             <img
                                 v-if="gift.image_url"
                                 :src="gift.image_url"
                                 alt=""
-                                class="size-full object-cover"
-                                :class="gift.is_available ? '' : 'grayscale-50'"
+                                class="size-full object-contain p-2"
                             />
                             <Gift
                                 v-else
-                                class="size-14"
+                                class="size-10"
                                 :stroke-width="1.6"
                                 aria-hidden="true"
                             />
-                        </div>
-                        <span
-                            class="font-display text-[17px] leading-tight font-semibold break-words"
-                        >
-                            {{ gift.title }}
-                        </span>
-                        <span class="text-sm font-bold">
-                            {{ formatEuro(gift.price) }}
                         </span>
                         <span
-                            class="mt-auto max-w-full self-start rounded-full border-2 border-ink px-2.5 py-1 text-xs leading-tight font-extrabold"
-                            :class="statusPill(gift).class"
+                            class="flex flex-1 flex-col gap-0.5 border-t-[2.5px] border-ink p-3"
                         >
-                            {{ statusPill(gift).label }}
+                            <span class="leading-snug font-bold break-words">
+                                {{ gift.title }}
+                            </span>
+                            <span class="text-sm">
+                                {{ formatEuro(gift.price) }}
+                            </span>
+                            <span
+                                v-if="gift.pledged > 0"
+                                class="mt-auto pt-1 text-sm font-bold text-bark"
+                            >
+                                {{ percentage(gift.pledged, gift.price) }}%
+                                gegeven
+                            </span>
                         </span>
-                    </component>
-                </template>
-            </div>
+                    </Link>
+                </li>
+
+                <li>
+                    <Link
+                        :href="freeContributionUrl"
+                        class="flex h-full min-h-40 pressable flex-col items-center justify-center gap-2 rounded-2xl bg-sky p-3 text-center chunky-sm"
+                    >
+                        <PiggyBank
+                            class="size-10"
+                            :stroke-width="1.6"
+                            aria-hidden="true"
+                        />
+                        <span class="leading-snug font-bold">
+                            Zelf een bedrag kiezen
+                        </span>
+                    </Link>
+                </li>
+            </ul>
         </section>
 
-        <Link
-            v-if="!giftList.is_closed"
-            :href="
-                FreeContributionController.create({ giftList: giftList.slug })
-            "
-            class="flex h-15 pressable items-center justify-center gap-2.5 rounded-[20px] bg-sky px-4 text-center font-display text-lg font-semibold chunky"
+        <section
+            v-if="settledGifts.length > 0"
+            class="flex flex-col gap-2"
+            aria-labelledby="settled-heading"
         >
-            <Gift class="size-5.5" :stroke-width="2.4" />
-            Verras ons: zelf een bedrag kiezen
-        </Link>
+            <h2 id="settled-heading" class="font-display text-xl font-bold">
+                Al geregeld
+            </h2>
+            <ul
+                class="flex flex-col divide-y-2 divide-ink/10 rounded-2xl bg-white px-4 inked"
+            >
+                <li
+                    v-for="gift in settledGifts"
+                    :key="gift.id"
+                    class="flex justify-between gap-3 py-3 text-sm"
+                >
+                    <span class="font-semibold">{{ gift.title }}</span>
+                    <span class="shrink-0 text-bark">
+                        {{ gift.status_label }}
+                    </span>
+                </li>
+            </ul>
+        </section>
     </div>
 </template>

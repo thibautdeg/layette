@@ -35,7 +35,7 @@ class ContributionPaymentReminderMail extends Mailable
                 'contribution' => $this->contribution,
                 'gift' => $this->contribution->gift,
                 'giftList' => $giftList,
-                'accountUrl' => route('account.contributions'),
+                'contributionUrl' => $this->contribution->instructionsUrl(),
                 'qrPng' => app(GeneratePaymentQrAction::class)->png($giftList, $this->contribution),
             ],
         );

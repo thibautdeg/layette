@@ -33,7 +33,7 @@ class FreeContributionController extends Controller
         $contribution = $createFreeContribution->handle($giftList, $request->user(), $request->fromRequest());
 
         defer(function () use ($contribution): void {
-            Mail::to($contribution->user->email)->send(new ContributionReceivedMail($contribution));
+            Mail::to($contribution->email)->send(new ContributionReceivedMail($contribution));
 
             Notification::send(
                 User::query()->whereHasRole(Role::Admin->value)->get(),
@@ -41,6 +41,6 @@ class FreeContributionController extends Controller
             );
         });
 
-        return to_route('contribution.instructions', ['contribution' => $contribution->reference]);
+        return redirect($contribution->instructionsUrl());
     }
 }

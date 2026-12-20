@@ -33,12 +33,8 @@ const loginUrl = props.intent
     <Head title="Account aanmaken" />
 
     <div class="mb-4 rounded-2xl bg-cream p-3 text-sm font-semibold inked">
-        <template v-if="intent === 'bijdragen'">
-            Nog even dit, en dan kom je meteen terug bij het cadeau.
-        </template>
-        Met een account weten wij van wie elke bijdrage komt, en kan jij je
-        bijdragen later terugvinden en opvolgen. Je naam en mailadres gebruiken
-        we alleen daarvoor.
+        Met een account vind je al je bijdragen op één plek terug. Je naam en
+        mailadres worden alleen daarvoor gebruikt. Geven kan ook zonder account.
     </div>
 
     <SocialLoginButtons class="mb-6" />
@@ -57,7 +53,6 @@ const loginUrl = props.intent
                     type="text"
                     required
                     autofocus
-                    :tabindex="1"
                     autocomplete="name"
                     name="name"
                     placeholder="Voornaam en naam"
@@ -71,7 +66,6 @@ const loginUrl = props.intent
                     id="email"
                     type="email"
                     required
-                    :tabindex="2"
                     autocomplete="email"
                     name="email"
                     placeholder="jij@voorbeeld.be"
@@ -84,7 +78,6 @@ const loginUrl = props.intent
                 <PasswordInput
                     id="password"
                     required
-                    :tabindex="3"
                     autocomplete="new-password"
                     name="password"
                     placeholder="Wachtwoord"
@@ -98,7 +91,6 @@ const loginUrl = props.intent
                 <PasswordInput
                     id="password_confirmation"
                     required
-                    :tabindex="4"
                     autocomplete="new-password"
                     name="password_confirmation"
                     placeholder="Herhaal je wachtwoord"
@@ -110,7 +102,6 @@ const loginUrl = props.intent
             <Button
                 type="submit"
                 class="mt-2 w-full"
-                tabindex="5"
                 :disabled="processing"
                 data-test="register-user-button"
             >
@@ -121,10 +112,7 @@ const loginUrl = props.intent
 
         <div class="text-center text-sm text-muted-foreground">
             Heb je al een account?
-            <TextLink
-                :href="loginUrl"
-                class="underline underline-offset-4"
-                :tabindex="6"
+            <TextLink :href="loginUrl" class="underline underline-offset-4"
                 >Meld je aan</TextLink
             >
         </div>
