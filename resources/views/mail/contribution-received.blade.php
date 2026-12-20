@@ -33,12 +33,12 @@ We bezorgen je onze rekeninggegevens persoonlijk. Vermeld zeker deze referentie 
 @endif
 @endif
 
-## Je bijdragen opvolgen
+## Je {{ $contribution->isPurchase() ? 'reservatie' : 'bijdrage' }} opvolgen
 
-Via je account kan je je {{ $contribution->isPurchase() ? 'reservatie' : 'bijdrage' }} altijd bekijken en opvolgen.
+Via deze knop vind je je {{ $contribution->isPurchase() ? 'reservatie' : 'bijdrage' }} altijd terug. Daar kan je ze ook annuleren zolang ze niet bevestigd is.
 
-<x-mail::button :url="$accountUrl">
-Mijn bijdragen bekijken
+<x-mail::button :url="$contributionUrl">
+{{ $contribution->isPurchase() ? 'Mijn reservatie bekijken' : 'Mijn bijdrage bekijken' }}
 </x-mail::button>
 
 Dikke merci!<br>

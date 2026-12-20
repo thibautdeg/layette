@@ -33,7 +33,7 @@ class ContributionExportController extends Controller
                 fputcsv($handle, [
                     $contribution->name,
                     $contribution->together_with,
-                    $contribution->user->email,
+                    $contribution->email,
                     $contribution->giftTitle(),
                     $contribution->type->label(),
                     $contribution->amount !== null ? number_format($contribution->amount / 100, 2, ',', '') : '',

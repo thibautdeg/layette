@@ -36,16 +36,7 @@ const registerUrl = props.intent
     <Head title="Aanmelden" />
 
     <div
-        v-if="intent === 'bijdragen'"
-        class="mb-4 rounded-2xl bg-cream p-3 text-sm font-semibold inked"
-    >
-        Leuk dat je iets wil geven! 🎁 Meld je eerst even aan — daarna kom je
-        meteen terug bij het cadeau. Zo weten we van wie de bijdrage komt en kan
-        je ze later zelf opvolgen.
-    </div>
-
-    <div
-        v-else-if="intent === 'opvolgen'"
+        v-if="intent === 'opvolgen'"
         class="mb-4 rounded-2xl bg-cream p-3 text-sm font-semibold inked"
     >
         Meld je aan om je eigen bijdragen te bekijken en op te volgen.
@@ -53,7 +44,7 @@ const registerUrl = props.intent
 
     <div
         v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
+        class="mb-4 rounded-2xl bg-mint p-3 text-center text-sm font-bold text-ink inked"
     >
         {{ status }}
     </div>
@@ -77,7 +68,6 @@ const registerUrl = props.intent
                     name="email"
                     required
                     autofocus
-                    :tabindex="1"
                     autocomplete="email"
                     placeholder="jij@voorbeeld.be"
                 />
@@ -91,7 +81,6 @@ const registerUrl = props.intent
                         v-if="canResetPassword"
                         :href="request()"
                         class="text-sm"
-                        :tabindex="5"
                     >
                         Wachtwoord vergeten?
                     </TextLink>
@@ -100,7 +89,6 @@ const registerUrl = props.intent
                     id="password"
                     name="password"
                     required
-                    :tabindex="2"
                     autocomplete="current-password"
                     placeholder="Wachtwoord"
                 />
@@ -109,7 +97,7 @@ const registerUrl = props.intent
 
             <div class="flex items-center justify-between">
                 <Label for="remember" class="flex items-center space-x-3">
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
+                    <Checkbox id="remember" name="remember" />
                     <span>Aangemeld blijven</span>
                 </Label>
             </div>
@@ -117,7 +105,6 @@ const registerUrl = props.intent
             <Button
                 type="submit"
                 class="mt-4 w-full"
-                :tabindex="4"
                 :disabled="processing"
                 data-test="login-button"
             >
@@ -128,9 +115,7 @@ const registerUrl = props.intent
 
         <div class="text-center text-sm text-muted-foreground">
             Nog geen account?
-            <TextLink :href="registerUrl" :tabindex="5"
-                >Maak er een in een minuutje</TextLink
-            >
+            <TextLink :href="registerUrl">Maak er een in een minuutje</TextLink>
         </div>
     </Form>
 </template>

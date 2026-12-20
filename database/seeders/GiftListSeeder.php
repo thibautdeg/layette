@@ -23,7 +23,6 @@ class GiftListSeeder extends Seeder
             'intro' => 'Welkom op onze geboortelijst! Hier vind je alles wat we graag zouden krijgen voor onze kleine spruit.',
             'iban' => null,
             'account_holder' => null,
-            'wero_phone' => null,
         ]);
     }
 }

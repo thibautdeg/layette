@@ -74,7 +74,7 @@ test('an admin can adjust the amount of a contribution', function () {
 
 test('admins are warned when the payment details are still missing', function () {
     $this->actingAs(admin());
-    GiftList::factory()->create(['iban' => null, 'wero_phone' => null]);
+    GiftList::factory()->create(['iban' => null]);
 
     $this->get(route('admin.contributions.index'))
         ->assertInertia(fn (Assert $page) => $page

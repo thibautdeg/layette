@@ -19,8 +19,8 @@ Lees je deze mail op je computer? Dan kan het ook zo: scan de code hieronder met
 <img src="{{ $message->embedData($qrPng, 'overschrijving-'.$contribution->reference.'.png', 'image/png') }}" alt="QR-code voor je overschrijving" width="180" height="180" style="display: block; margin: 0 auto; border-radius: 12px;">
 @endif
 
-<x-mail::button :url="$accountUrl">
-Mijn bijdragen bekijken
+<x-mail::button :url="$contributionUrl">
+Mijn bijdrage bekijken
 </x-mail::button>
 
 Dikke merci!<br>

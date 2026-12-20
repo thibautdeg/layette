@@ -161,6 +161,14 @@ const visibleGifts = computed(() => {
     }
 });
 
+const activeFilterLabel = computed(
+    () => filters.value.find((option) => option.id === filter.value)?.label,
+);
+
+const freeContributionUrl = FreeContributionController.create({
+    giftList: props.giftList.slug,
+});
+
 const listProgress = computed(() =>
     percentage(chosenGifts.value.length, props.gifts.length),
 );
@@ -193,7 +201,7 @@ function statusPill(gift: GiftInfo): { label: string; class: string } {
 
 const giftSectionIntro = computed(() => {
     if (props.giftList.is_closed) {
-        return 'De lijst is afgesloten. Dankjewel voor alle liefde!';
+        return 'De lijst is afgesloten. Dankjewel voor alle liefde.';
     }
 
     if (props.gifts.length === 0) {
@@ -201,10 +209,10 @@ const giftSectionIntro = computed(() => {
     }
 
     if (availableGifts.value.length === 0) {
-        return 'Alles is gekozen. Een vrije bijdrage kan nog altijd.';
+        return 'Alle cadeaus zijn al geregeld.';
     }
 
-    return 'Kies een cadeau en geef het volledig of leg samen bij.';
+    return 'Kies een cadeau en geef het alleen of samen met anderen.';
 });
 </script>
 
@@ -217,7 +225,7 @@ const giftSectionIntro = computed(() => {
         >
             <span
                 v-if="giftList.baby_gender"
-                class="absolute -top-4 right-4 rounded-full bg-sky px-3.5 py-1 font-display text-[15px] font-semibold inked"
+                class="absolute -top-4 right-4 rounded-full bg-sky px-3.5 py-1 font-display text-base font-semibold inked"
             >
                 {{ giftList.baby_gender.emoji }}
                 {{ giftList.baby_gender.label }}
@@ -256,7 +264,7 @@ const giftSectionIntro = computed(() => {
 
             <p
                 v-if="giftList.intro"
-                class="leading-6 font-semibold whitespace-pre-line"
+                class="leading-relaxed font-medium whitespace-pre-line"
             >
                 {{ giftList.intro }}
             </p>
@@ -294,7 +302,7 @@ const giftSectionIntro = computed(() => {
                 class="inline-flex h-11 pressable items-center justify-center gap-2 self-start rounded-2xl bg-white px-4 text-sm font-extrabold chunky-sm"
                 @click="share"
             >
-                <Share2 class="size-4" />
+                <Share2 class="size-4" aria-hidden="true" />
                 Deel de lijst
             </button>
         </section>
@@ -302,8 +310,15 @@ const giftSectionIntro = computed(() => {
         <section id="cadeaus" class="flex scroll-mt-20 flex-col gap-4">
             <div class="flex flex-col gap-1">
                 <h2 class="font-display text-2xl font-bold">Cadeautjes</h2>
-                <p class="text-sm font-semibold text-bark">
+                <p class="font-medium">
                     {{ giftSectionIntro }}
+                    <Link
+                        v-if="!giftList.is_closed"
+                        :href="freeContributionUrl"
+                        class="font-extrabold underline decoration-2 underline-offset-4"
+                    >
+                        Of kies zelf een bedrag.
+                    </Link>
                 </p>
             </div>
 
@@ -325,27 +340,35 @@ const giftSectionIntro = computed(() => {
                     @click="filter = option.id"
                 >
                     {{ option.label }}
-                    <span class="opacity-70">{{ option.count }}</span>
+                    <span class="opacity-75">{{ option.count }}</span>
                 </button>
 
-                <select
+                <label
                     v-if="availableGifts.length > 5 && filter !== 'geregeld'"
-                    v-model="sortBy"
-                    aria-label="Sorteren"
-                    class="h-11 rounded-full px-3 text-sm sm:ml-auto"
+                    class="flex items-center gap-2 text-sm font-extrabold sm:ml-auto"
                 >
-                    <option value="standaard">Onze volgorde</option>
-                    <option value="prijs-op">Prijs: laag naar hoog</option>
-                    <option value="prijs-af">Prijs: hoog naar laag</option>
-                </select>
+                    Sorteer
+                    <select v-model="sortBy" class="h-11 rounded-full px-3">
+                        <option value="standaard">Onze volgorde</option>
+                        <option value="prijs-op">Prijs: laag naar hoog</option>
+                        <option value="prijs-af">Prijs: hoog naar laag</option>
+                    </select>
+                </label>
             </div>
 
-            <p
+            <div
                 v-if="gifts.length > 0 && visibleGifts.length === 0"
-                class="rounded-3xl border-dashed bg-white p-5 text-center text-sm font-bold inked"
+                class="flex flex-col items-center gap-3 rounded-3xl border-dashed bg-white p-5 text-center font-bold inked"
             >
-                Hier staat (nog) niets.
-            </p>
+                <p>Geen cadeaus bij ‘{{ activeFilterLabel }}’.</p>
+                <button
+                    type="button"
+                    class="h-11 pressable rounded-full bg-white px-4 text-sm font-extrabold chunky-sm"
+                    @click="filter = 'alles'"
+                >
+                    Toon alle cadeaus
+                </button>
+            </div>
 
             <div
                 v-if="visibleGifts.length > 0"
@@ -390,7 +413,7 @@ const giftSectionIntro = computed(() => {
                             />
                         </div>
                         <span
-                            class="font-display text-[17px] leading-tight font-semibold break-words"
+                            class="font-display text-lg leading-tight font-semibold break-words"
                         >
                             {{ gift.title }}
                         </span>
@@ -410,13 +433,11 @@ const giftSectionIntro = computed(() => {
 
         <Link
             v-if="!giftList.is_closed"
-            :href="
-                FreeContributionController.create({ giftList: giftList.slug })
-            "
+            :href="freeContributionUrl"
             class="flex h-15 pressable items-center justify-center gap-2.5 rounded-[20px] bg-sky px-4 text-center font-display text-lg font-semibold chunky"
         >
-            <Gift class="size-5.5" :stroke-width="2.4" />
-            Verras ons: zelf een bedrag kiezen
+            <Gift class="size-5.5" :stroke-width="2.4" aria-hidden="true" />
+            Zelf een bedrag kiezen
         </Link>
     </div>
 </template>

@@ -6,6 +6,7 @@ import ContributionCancellationController from '@/actions/App/Http/Controllers/A
 import ContributionConfirmationController from '@/actions/App/Http/Controllers/Admin/ContributionConfirmationController';
 import ContributionController from '@/actions/App/Http/Controllers/Admin/ContributionController';
 import ContributionExportController from '@/actions/App/Http/Controllers/Admin/ContributionExportController';
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -107,6 +108,54 @@ const totalPending = computed(() =>
         .reduce((sum, contribution) => sum + (contribution.amount ?? 0), 0),
 );
 
+const statTiles = computed(() => [
+    {
+        label: 'Ontvangen',
+        value: formatEuro(totalConfirmed.value),
+        wide: false,
+    },
+    {
+        label: 'In afwachting',
+        value: formatEuro(totalPending.value),
+        wide: false,
+    },
+    {
+        label: 'Lijst gefinancierd',
+        value: `${props.stats.funding_percentage}%`,
+        wide: false,
+    },
+    {
+        label: 'Bijdragen',
+        value: String(props.stats.contribution_count),
+        wide: false,
+    },
+    {
+        label: 'Populairste cadeau',
+        value: props.stats.top_gift ?? 'Nog geen',
+        wide: true,
+    },
+]);
+
+const filterOptions = computed(() =>
+    (
+        [
+            ['all', 'Alles'],
+            ['pending', 'In afwachting'],
+            ['confirmed', 'Bevestigd'],
+            ['cancelled', 'Geannuleerd'],
+        ] as const
+    ).map(([id, label]) => ({
+        id,
+        label,
+        count:
+            id === 'all'
+                ? props.contributions.length
+                : props.contributions.filter(
+                      (contribution) => contribution.status === id,
+                  ).length,
+    })),
+);
+
 const editing = ref<ContributionInfo | null>(null);
 
 const editForm = useForm({
@@ -159,21 +208,33 @@ function confirmContribution(contribution: ContributionInfo) {
     );
 }
 
-function cancelContribution(contribution: ContributionInfo) {
-    if (
-        !confirm(
-            `Bijdrage ${contribution.reference} van ${contribution.name} annuleren?`,
-        )
-    ) {
+const cancelTarget = ref<ContributionInfo | null>(null);
+const cancelOpen = ref(false);
+const cancelling = ref(false);
+
+function askToCancel(contribution: ContributionInfo) {
+    cancelTarget.value = contribution;
+    cancelOpen.value = true;
+}
+
+function cancelContribution() {
+    if (!cancelTarget.value) {
         return;
     }
 
     router.post(
         ContributionCancellationController.store.url({
-            contribution: contribution.id,
+            contribution: cancelTarget.value.id,
         }),
         {},
-        { preserveScroll: true },
+        {
+            preserveScroll: true,
+            onStart: () => (cancelling.value = true),
+            onFinish: () => {
+                cancelling.value = false;
+                cancelOpen.value = false;
+            },
+        },
     );
 }
 </script>
@@ -186,7 +247,10 @@ function cancelContribution(contribution: ContributionInfo) {
             v-if="paymentDetailsMissing"
             class="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
         >
-            <AlertCircle class="size-4 shrink-0 text-amber-600" />
+            <AlertCircle
+                class="size-4 shrink-0 text-amber-700"
+                aria-hidden="true"
+            />
             <span>
                 Je betaalgegevens zijn nog niet ingevuld — schenkers zien dan
                 enkel hun referentie, zonder rekeningnummer om naar over te
@@ -213,65 +277,22 @@ function cancelContribution(contribution: ContributionInfo) {
             </Button>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <div class="flex rounded-[22px] bg-tangerine text-ink chunky">
-                <div class="flex min-w-0 flex-col gap-1 p-4">
-                    <p class="order-2 text-sm font-extrabold">Ontvangen</p>
-                    <p
-                        class="order-1 font-display text-2xl leading-none font-bold sm:text-3xl"
-                    >
-                        {{ formatEuro(totalConfirmed) }}
-                    </p>
-                </div>
-            </div>
-            <div class="flex rounded-[22px] bg-sky text-ink chunky">
-                <div class="flex min-w-0 flex-col gap-1 p-4">
-                    <p class="order-2 text-sm font-extrabold">In afwachting</p>
-                    <p
-                        class="order-1 font-display text-2xl leading-none font-bold sm:text-3xl"
-                    >
-                        {{ formatEuro(totalPending) }}
-                    </p>
-                </div>
-            </div>
-            <div class="flex rounded-[22px] bg-sun text-ink chunky">
-                <div class="flex min-w-0 flex-col gap-1 p-4">
-                    <p class="order-2 text-sm font-extrabold">
-                        Lijst gefinancierd
-                    </p>
-                    <p
-                        class="order-1 font-display text-2xl leading-none font-bold sm:text-3xl"
-                    >
-                        {{ stats.funding_percentage }}%
-                    </p>
-                </div>
-            </div>
-            <div class="flex rounded-[22px] bg-mint text-ink chunky">
-                <div class="flex min-w-0 flex-col gap-1 p-4">
-                    <p class="order-2 text-sm font-extrabold">Bijdragen</p>
-                    <p
-                        class="order-1 font-display text-2xl leading-none font-bold sm:text-3xl"
-                    >
-                        {{ stats.contribution_count }}
-                    </p>
-                </div>
-            </div>
+        <dl class="grid grid-cols-2 gap-3 lg:grid-cols-5">
             <div
-                class="col-span-2 flex rounded-[22px] bg-blush text-ink chunky lg:col-span-1"
+                v-for="stat in statTiles"
+                :key="stat.label"
+                class="flex min-w-0 flex-col gap-1 rounded-[22px] bg-card p-4 text-card-foreground chunky"
+                :class="stat.wide ? 'col-span-2 lg:col-span-1' : ''"
             >
-                <div class="flex min-w-0 flex-col gap-1 p-4">
-                    <p class="order-2 text-sm font-extrabold">
-                        Populairste cadeau
-                    </p>
-                    <p
-                        class="order-1 truncate font-display text-xl leading-tight font-bold"
-                        :title="stats.top_gift ?? undefined"
-                    >
-                        {{ stats.top_gift ?? '—' }}
-                    </p>
-                </div>
+                <dt class="order-2 text-sm font-extrabold">{{ stat.label }}</dt>
+                <dd
+                    class="order-1 font-display leading-tight font-bold break-words"
+                    :class="stat.wide ? 'text-xl' : 'text-2xl sm:text-3xl'"
+                >
+                    {{ stat.value }}
+                </dd>
             </div>
-        </div>
+        </dl>
 
         <Card>
             <CardContent class="p-4">
@@ -299,33 +320,26 @@ function cancelContribution(contribution: ContributionInfo) {
                         ></div>
                         <span class="text-xs text-muted-foreground">
                             {{ week.label }}
+                            <span class="sr-only"
+                                >, {{ week.count }} bijdragen</span
+                            >
                         </span>
                     </div>
                 </div>
             </CardContent>
         </Card>
 
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
             <Button
-                v-for="option in [
-                    'all',
-                    'pending',
-                    'confirmed',
-                    'cancelled',
-                ] as const"
-                :key="option"
-                :variant="filter === option ? 'default' : 'outline'"
+                v-for="option in filterOptions"
+                :key="option.id"
+                :variant="filter === option.id ? 'default' : 'outline'"
                 size="sm"
-                @click="filter = option"
+                :aria-pressed="filter === option.id"
+                @click="filter = option.id"
             >
-                {{
-                    {
-                        all: 'Alles',
-                        pending: 'In afwachting',
-                        confirmed: 'Bevestigd',
-                        cancelled: 'Geannuleerd',
-                    }[option]
-                }}
+                {{ option.label }}
+                <span class="opacity-75">{{ option.count }}</span>
             </Button>
         </div>
 
@@ -364,9 +378,9 @@ function cancelContribution(contribution: ContributionInfo) {
                         </Badge>
                         <span
                             v-if="contribution.is_stale"
-                            class="inline-flex items-center gap-1 text-sm font-medium text-amber-600"
+                            class="inline-flex items-center gap-1 text-sm font-medium text-amber-800"
                         >
-                            <AlertCircle class="size-4" />
+                            <AlertCircle class="size-4" aria-hidden="true" />
                             al {{ contribution.days_open }} dagen open
                         </span>
                     </div>
@@ -409,7 +423,7 @@ function cancelContribution(contribution: ContributionInfo) {
                                 contribution.transaction.amount !==
                                     contribution.amount
                             "
-                            class="font-medium text-amber-600"
+                            class="font-medium text-amber-800"
                         >
                             (wijkt af van aangekondigd bedrag)
                         </span>
@@ -439,10 +453,10 @@ function cancelContribution(contribution: ContributionInfo) {
                             variant="ghost"
                             size="sm"
                             class="text-destructive"
-                            @click="cancelContribution(contribution)"
+                            @click="askToCancel(contribution)"
                         >
-                            <X class="size-4" />
-                            Annuleren
+                            <X class="size-4" aria-hidden="true" />
+                            Bijdrage annuleren
                         </Button>
                     </div>
 
@@ -510,4 +524,17 @@ function cancelContribution(contribution: ContributionInfo) {
             </form>
         </DialogContent>
     </Dialog>
+
+    <ConfirmDialog
+        v-model:open="cancelOpen"
+        title="Bijdrage annuleren?"
+        :description="
+            cancelTarget
+                ? `${cancelTarget.name} (${cancelTarget.reference}) voor ${cancelTarget.gift_title}. De gever krijgt hier geen mail over.`
+                : undefined
+        "
+        confirm-label="Ja, annuleer de bijdrage"
+        :processing="cancelling"
+        @confirm="cancelContribution"
+    />
 </template>

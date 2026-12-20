@@ -16,7 +16,7 @@ class CreateFreeContributionAction
     /**
      * Create a contribution that is not tied to any gift.
      */
-    public function handle(GiftList $giftList, User $user, FreeContributionData $data): Contribution
+    public function handle(GiftList $giftList, ?User $user, FreeContributionData $data): Contribution
     {
         if ($giftList->isClosed()) {
             throw ValidationException::withMessages([
@@ -26,7 +26,8 @@ class CreateFreeContributionAction
 
         return DB::transaction(function () use ($user, $data): Contribution {
             $contribution = new Contribution([
-                'name' => $user->name,
+                'name' => $data->name,
+                'email' => $data->email,
                 'together_with' => $data->togetherWith,
                 'amount' => $data->amount,
                 'message' => $data->message,
@@ -34,7 +35,10 @@ class CreateFreeContributionAction
 
             $contribution->reference = Contribution::generateReference();
             $contribution->type = ContributionType::Contribution;
-            $contribution->user()->associate($user);
+
+            if ($user !== null) {
+                $contribution->user()->associate($user);
+            }
 
             $contribution->save();
 

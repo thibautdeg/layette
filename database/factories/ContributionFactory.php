@@ -26,6 +26,7 @@ class ContributionFactory extends Factory
             'type' => ContributionType::Contribution,
             'status' => ContributionStatus::Pending,
             'name' => fake()->name(),
+            'email' => fake()->unique()->safeEmail(),
             'amount' => fake()->numberBetween(5, 100) * 100,
             'message' => fake()->boolean(60) ? fake()->sentence() : null,
             'gift_id' => Gift::factory(),

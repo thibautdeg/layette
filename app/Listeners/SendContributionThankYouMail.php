@@ -16,6 +16,6 @@ class SendContributionThankYouMail
             return;
         }
 
-        Mail::to($contribution->user->email)->send(new ContributionThankYouMail($contribution));
+        Mail::to($contribution->email)->send(new ContributionThankYouMail($contribution));
     }
 }

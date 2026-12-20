@@ -27,7 +27,6 @@ class GiftListSettingController extends Controller
                 'photo_url' => $giftList->photo_path !== null ? Storage::disk(config('filesystems.uploads'))->url($giftList->photo_path) : null,
                 'iban' => $giftList->iban,
                 'account_holder' => $giftList->account_holder,
-                'wero_phone' => $giftList->wero_phone,
                 'is_closed' => $giftList->isClosed(),
             ],
         ]);

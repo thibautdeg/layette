@@ -24,7 +24,6 @@ class GiftListFactory extends Factory
             'intro' => fake()->paragraph(),
             'iban' => 'BE68539007547034',
             'account_holder' => fake()->name(),
-            'wero_phone' => '+32470123456',
         ];
     }
 

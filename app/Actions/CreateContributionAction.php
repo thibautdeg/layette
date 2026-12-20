@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class CreateContributionAction
 {
-    public function handle(Gift $gift, User $user, ContributionData $data): Contribution
+    public function handle(Gift $gift, ?User $user, ContributionData $data): Contribution
     {
         return DB::transaction(function () use ($gift, $user, $data): Contribution {
             $gift = Gift::query()->whereKey($gift->id)->lockForUpdate()->firstOrFail();
@@ -22,7 +22,8 @@ class CreateContributionAction
             $this->ensureGiftAcceptsContribution($gift, $data);
 
             $contribution = new Contribution([
-                'name' => $user->name,
+                'name' => $data->name,
+                'email' => $data->email,
                 'together_with' => $data->togetherWith,
                 'amount' => $data->type === ContributionType::Purchase ? null : $data->amount,
                 'message' => $data->message,
@@ -31,7 +32,10 @@ class CreateContributionAction
             $contribution->reference = Contribution::generateReference();
             $contribution->type = $data->type;
             $contribution->gift()->associate($gift);
-            $contribution->user()->associate($user);
+
+            if ($user !== null) {
+                $contribution->user()->associate($user);
+            }
 
             $contribution->save();
 

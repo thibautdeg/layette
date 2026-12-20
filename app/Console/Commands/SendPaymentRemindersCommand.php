@@ -24,11 +24,11 @@ class SendPaymentRemindersCommand extends Command
 
         $contributions = Contribution::query()
             ->dueForPaymentReminder()
-            ->with(['user', 'gift'])
+            ->with('gift')
             ->get();
 
         foreach ($contributions as $contribution) {
-            Mail::to($contribution->user->email)->send(new ContributionPaymentReminderMail($contribution));
+            Mail::to($contribution->email)->send(new ContributionPaymentReminderMail($contribution));
 
             $contribution->payment_reminders_sent++;
             $contribution->payment_reminded_at = now();

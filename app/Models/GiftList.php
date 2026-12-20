@@ -20,12 +20,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $photo_path
  * @property string|null $iban
  * @property string|null $account_holder
- * @property string|null $wero_phone
  * @property CarbonImmutable|null $closed_at
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
-#[Fillable(['title', 'baby_name', 'baby_gender', 'intro', 'iban', 'account_holder', 'wero_phone'])]
+#[Fillable(['title', 'baby_name', 'baby_gender', 'intro', 'iban', 'account_holder'])]
 class GiftList extends Model
 {
     /** @use HasFactory<GiftListFactory> */

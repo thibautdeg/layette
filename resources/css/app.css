@@ -111,6 +111,7 @@
 }
 
 :root {
+    color-scheme: light;
     --background: #fefff2;
     --foreground: #4a3428;
     --card: #ffffff;
@@ -145,42 +146,6 @@
     --sidebar-border: hsl(22 30% 84%);
     --sidebar-ring: #4a3428;
     --sidebar: #f8f6e6;
-}
-
-.dark {
-    --background: hsl(26 20% 10%);
-    --foreground: hsl(35 40% 92%);
-    --card: hsl(26 18% 13%);
-    --card-foreground: hsl(35 40% 92%);
-    --popover: hsl(26 18% 13%);
-    --popover-foreground: hsl(35 40% 92%);
-    --primary: #f0965b;
-    --primary-foreground: #2a1c14;
-    --secondary: hsl(160 20% 20%);
-    --secondary-foreground: hsl(150 35% 85%);
-    --muted: hsl(26 15% 17%);
-    --muted-foreground: hsl(32 20% 65%);
-    --accent: hsl(210 25% 22%);
-    --accent-foreground: hsl(200 55% 88%);
-    --destructive: hsl(0 70% 58%);
-    --destructive-foreground: hsl(0 0% 98%);
-    --border: hsl(26 15% 20%);
-    --input: hsl(26 15% 22%);
-    --ring: #f0965b;
-    --chart-1: hsl(340 60% 65%);
-    --chart-2: hsl(173 40% 48%);
-    --chart-3: hsl(200 50% 55%);
-    --chart-4: hsl(43 70% 60%);
-    --chart-5: hsl(27 80% 62%);
-    --sidebar-background: hsl(26 20% 8%);
-    --sidebar-foreground: hsl(35 35% 90%);
-    --sidebar-primary: #f0965b;
-    --sidebar-primary-foreground: #2a1c14;
-    --sidebar-accent: hsl(26 15% 16%);
-    --sidebar-accent-foreground: hsl(35 35% 90%);
-    --sidebar-border: hsl(26 15% 18%);
-    --sidebar-ring: #f0965b;
-    --sidebar: hsl(26 20% 8%);
 }
 
 @layer base {
@@ -228,13 +193,15 @@
         transform: translate(3px, 3px);
         box-shadow: 0 0 0 var(--color-ink);
     }
+
+    @media (prefers-reduced-motion: reduce) {
+        &:hover,
+        &:active {
+            transform: none;
+        }
+    }
 }
 
-/*
-  De publieke kant (lijst, bijdragen, account, aanmelden) is bewust
-  light-only. Deze variabelen staan op de layout-wrapper en winnen
-  daardoor van de .dark waarden op <html>.
-*/
 .public-theme {
     --background: #fefff2;
     --foreground: #4a3428;
@@ -318,12 +285,25 @@
     min-height: 2.75rem;
 }
 
+.public-theme :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+}
+
 .public-theme [data-slot='input']:focus-visible,
 .public-theme textarea:focus-visible,
 .public-theme select:focus-visible {
-    outline: 3px solid var(--color-sky);
     outline-offset: 2px;
     box-shadow: none;
+}
+
+.public-theme ::placeholder {
+    color: var(--color-bark);
+    opacity: 1;
+}
+
+.public-theme [aria-invalid='true'] {
+    border-color: var(--color-red-700);
 }
 
 .public-theme [data-slot='card'] {
@@ -352,7 +332,22 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'] {
+        --tw-enter-scale: 1;
+        --tw-exit-scale: 1;
+        --tw-enter-translate-x: 0;
+        --tw-enter-translate-y: 0;
+        --tw-exit-translate-x: 0;
+        --tw-exit-translate-y: 0;
+    }
+
     .public-theme * {
         transition: none !important;
+    }
+
+    .public-theme [data-slot='button']:hover,
+    .public-theme [data-slot='button']:active {
+        transform: none !important;
     }
 }
