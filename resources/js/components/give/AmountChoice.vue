@@ -13,6 +13,7 @@ const props = defineProps<{
     legend: string;
     amounts: number[];
     rest?: number | null;
+    restLabel?: string;
     hint?: string | null;
     error?: string;
 }>();
@@ -31,7 +32,7 @@ const options = computed(() => [
         ? [
               {
                   cents: props.rest,
-                  label: `De rest: ${formatEuro(props.rest)}`,
+                  label: `${props.restLabel ?? 'De rest'}: ${formatEuro(props.rest)}`,
                   wide: true,
               },
           ]
@@ -58,18 +59,18 @@ function select(cents: number) {
 
         <div
             v-if="options.length > 0"
-            class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            class="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2"
         >
             <button
                 v-for="option in options"
                 :key="option.cents"
                 type="button"
-                class="h-12 rounded-[14px] font-display text-lg font-semibold transition-colors inked"
+                class="min-h-12 rounded-[14px] px-2 py-1.5 font-display text-lg leading-tight font-semibold transition-colors inked"
                 :class="[
                     selectedCents === option.cents
                         ? 'bg-ink text-cream'
                         : 'bg-cream text-ink hover:bg-white',
-                    option.wide ? 'col-span-2 sm:col-span-4' : '',
+                    option.wide ? 'col-span-full' : '',
                 ]"
                 :aria-pressed="selectedCents === option.cents"
                 @click="select(option.cents)"

@@ -303,6 +303,9 @@ function submit() {
                     legend="Hoeveel geef jij?"
                     :amounts="quickAmounts"
                     :rest="gift.remaining"
+                    :rest-label="
+                        gift.pledged > 0 ? 'De rest' : 'Het volledige bedrag'
+                    "
                     :hint="
                         gift.remaining < gift.price
                             ? `Er is nog ${formatEuro(gift.remaining)} nodig. Meer kan je niet geven.`

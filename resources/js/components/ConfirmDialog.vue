@@ -55,11 +55,12 @@ const emit = defineEmits<{
                 </DialogDescription>
             </DialogHeader>
             <DialogFooter class="gap-3">
-                <Button variant="outline" @click="open = false">
+                <Button variant="outline" class="h-11" @click="open = false">
                     {{ cancelLabel }}
                 </Button>
                 <Button
                     variant="destructive"
+                    class="h-11"
                     :disabled="processing"
                     @click="emit('confirm')"
                 >

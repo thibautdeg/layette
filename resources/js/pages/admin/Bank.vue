@@ -118,6 +118,7 @@ function ignore(transaction: TransactionInfo) {
                     <div class="flex-1">
                         <Input
                             type="file"
+                            aria-label="Bankafschrift (CSV)"
                             accept=".csv,.txt"
                             @change="onFileChange"
                         />

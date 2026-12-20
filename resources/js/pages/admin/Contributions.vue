@@ -316,12 +316,15 @@ function cancelContribution() {
                             :style="{
                                 height: `${Math.max((week.total / weeklyMax) * 72, week.total > 0 ? 6 : 2)}px`,
                             }"
-                            :title="`${week.count} bijdragen`"
+                            :title="`${week.count} ${week.count === 1 ? 'bijdrage' : 'bijdragen'}`"
                         ></div>
                         <span class="text-xs text-muted-foreground">
                             {{ week.label }}
                             <span class="sr-only"
-                                >, {{ week.count }} bijdragen</span
+                                >, {{ week.count }}
+                                {{
+                                    week.count === 1 ? 'bijdrage' : 'bijdragen'
+                                }}</span
                             >
                         </span>
                     </div>
@@ -456,7 +459,11 @@ function cancelContribution() {
                             @click="askToCancel(contribution)"
                         >
                             <X class="size-4" aria-hidden="true" />
-                            Bijdrage annuleren
+                            {{
+                                contribution.type === 'purchase'
+                                    ? 'Reservatie annuleren'
+                                    : 'Bijdrage annuleren'
+                            }}
                         </Button>
                     </div>
 
@@ -527,13 +534,21 @@ function cancelContribution() {
 
     <ConfirmDialog
         v-model:open="cancelOpen"
-        title="Bijdrage annuleren?"
+        :title="
+            cancelTarget?.type === 'purchase'
+                ? 'Reservatie annuleren?'
+                : 'Bijdrage annuleren?'
+        "
         :description="
             cancelTarget
                 ? `${cancelTarget.name} (${cancelTarget.reference}) voor ${cancelTarget.gift_title}. De gever krijgt hier geen mail over.`
                 : undefined
         "
-        confirm-label="Ja, annuleer de bijdrage"
+        :confirm-label="
+            cancelTarget?.type === 'purchase'
+                ? 'Ja, annuleer de reservatie'
+                : 'Ja, annuleer de bijdrage'
+        "
         :processing="cancelling"
         @confirm="cancelContribution"
     />

@@ -84,6 +84,7 @@ function submit() {
                     <Input
                         :model-value="giftList.url"
                         readonly
+                        aria-label="Deelbare link"
                         class="font-mono text-sm"
                     />
                     <Button

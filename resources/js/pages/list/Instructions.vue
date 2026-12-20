@@ -197,7 +197,7 @@ function copyEverything() {
             </template>
 
             <span
-                v-if="!isPurchase"
+                v-if="!isPurchase && !isCancelled"
                 class="rounded-full border-2 border-ink bg-cream px-3 py-1 text-sm font-extrabold"
             >
                 {{ contribution.status_label }}
@@ -212,7 +212,7 @@ function copyEverything() {
                 <MailCheck class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
                 <p>
                     De betaalgegevens staan ook in een mail naar
-                    <strong class="font-extrabold break-all">{{
+                    <strong class="font-extrabold break-words">{{
                         contribution.email
                     }}</strong
                     >. Je hoeft het niet nu over te schrijven.
@@ -240,7 +240,7 @@ function copyEverything() {
                                 {{ field.label }}
                             </dt>
                             <dd
-                                class="text-lg font-bold break-all"
+                                class="text-lg font-bold break-words"
                                 :class="field.mono ? 'font-mono' : ''"
                             >
                                 {{ field.display }}
@@ -310,7 +310,7 @@ function copyEverything() {
         <template v-if="cancelUrl">
             <button
                 type="button"
-                class="self-center py-2 text-sm font-extrabold text-red-700 underline underline-offset-4"
+                class="min-h-11 self-center px-3 text-sm font-extrabold text-red-700 underline underline-offset-4"
                 @click="confirmingCancel = true"
             >
                 {{ isPurchase ? 'Reservatie annuleren' : 'Bijdrage annuleren' }}
