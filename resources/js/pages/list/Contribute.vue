@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
-import { ExternalLink, Gift } from '@lucide/vue';
+import { ExternalLink } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import GiftContributionController from '@/actions/App/Http/Controllers/GiftContributionController';
 import GiftListController from '@/actions/App/Http/Controllers/GiftListController';
@@ -14,6 +14,7 @@ import {
     centsToLocalEuroInput,
     euroInputToCents,
     formatEuro,
+    formatEuroShort,
 } from '@/lib/money';
 import { percentage } from '@/lib/playful';
 
@@ -49,18 +50,19 @@ const user = computed(() => page.props.auth.user);
 const type = ref<'contribution' | 'purchase'>('contribution');
 const isPurchase = computed(() => type.value === 'purchase');
 
-const quickAmounts = props.gift.allows_partial_contributions
-    ? [1000, 2500, 5000, 10000].filter(
-          (amount) => amount < props.gift.remaining,
-      )
+const amounts = props.gift.allows_partial_contributions
+    ? [
+          ...[1000, 2500, 5000].filter(
+              (amount) => amount < props.gift.remaining,
+          ),
+          props.gift.remaining,
+      ]
     : [];
 
-const suggestedAmount = props.gift.allows_partial_contributions
-    ? (quickAmounts[0] ?? props.gift.remaining)
-    : props.gift.price;
-
 const form = useForm({
-    amount: centsToLocalEuroInput(suggestedAmount),
+    amount: centsToLocalEuroInput(
+        props.gift.allows_partial_contributions ? amounts[0] : props.gift.price,
+    ),
     message: '',
     together_with: '',
     name: '',
@@ -72,16 +74,6 @@ const listUrl = GiftListController.view({ giftList: props.giftList.slug });
 const progress = computed(() =>
     percentage(props.gift.pledged, props.gift.price),
 );
-
-const availability = computed(() => {
-    if (!props.gift.is_available) {
-        return 'Al geregeld';
-    }
-
-    return props.gift.pledged > 0
-        ? `Er zit al ${formatEuro(props.gift.pledged)} in de pot`
-        : 'Nog helemaal vrij';
-});
 
 const selectedAmountCents = computed(() => euroInputToCents(form.amount));
 
@@ -95,8 +87,8 @@ const submitLabel = computed(() => {
     }
 
     return selectedAmountCents.value > 0
-        ? `Geef ${formatEuro(selectedAmountCents.value)}`
-        : 'Bevestig mijn bijdrage';
+        ? `Geef ${formatEuroShort(selectedAmountCents.value)}`
+        : 'Geef';
 });
 
 const giftError = computed(() => (form.errors as Record<string, string>).gift);
@@ -124,213 +116,127 @@ function submit() {
     <div class="flex flex-col gap-5">
         <BackLink :href="listUrl" label="Alle cadeaus" />
 
-        <div
+        <img
             v-if="gift.image_url"
-            class="flex h-52 items-center justify-center overflow-hidden rounded-[28px] bg-white chunky-lg sm:h-72"
-        >
-            <img
-                :src="gift.image_url"
-                alt=""
-                class="size-full object-contain p-3"
-            />
-        </div>
+            :src="gift.image_url"
+            alt=""
+            class="aspect-[4/3] max-h-64 w-full rounded-2xl bg-white object-contain p-3 inked"
+        />
 
-        <div class="flex items-start gap-4">
-            <span
-                v-if="!gift.image_url"
-                class="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-sky inked"
-                aria-hidden="true"
+        <div class="flex flex-col gap-2">
+            <h1
+                class="font-display text-3xl leading-tight font-bold break-words"
             >
-                <Gift class="size-8" :stroke-width="1.8" />
-            </span>
-            <div class="flex min-w-0 flex-col gap-1.5">
-                <h1
-                    class="font-display text-[2rem] leading-[1.05] font-bold tracking-tight break-words"
+                {{ gift.title }}
+            </h1>
+            <p class="text-lg font-bold">{{ formatEuro(gift.price) }}</p>
+
+            <div v-if="gift.pledged > 0" class="flex flex-col gap-1.5">
+                <div
+                    class="h-2.5 overflow-hidden rounded-full bg-white inked"
+                    role="progressbar"
+                    :aria-valuenow="progress"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-label="Al gegeven"
                 >
-                    {{ gift.title }}
-                </h1>
-                <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span class="text-lg font-extrabold">
-                        {{ formatEuro(gift.price) }}
-                    </span>
-                    <span
-                        class="rounded-full border-2 border-ink px-2.5 py-0.5 text-sm font-extrabold"
-                        :class="
-                            gift.is_available ? 'bg-sun' : 'bg-ink text-cream'
-                        "
-                    >
-                        {{ availability }}
-                    </span>
+                    <div
+                        class="h-full bg-tangerine"
+                        :style="{ width: `${progress}%` }"
+                    />
+                </div>
+                <p class="text-sm font-semibold">
+                    {{ formatEuro(gift.pledged) }} gegeven, nog
+                    {{ formatEuro(gift.remaining) }} nodig
                 </p>
             </div>
+
+            <p
+                v-if="gift.description"
+                class="leading-relaxed whitespace-pre-line"
+            >
+                {{ gift.description }}
+            </p>
+
+            <a
+                v-if="gift.shop_url"
+                :href="gift.shop_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-11 items-center gap-1.5 self-start font-bold underline underline-offset-4"
+            >
+                Bekijk in de webshop
+                <ExternalLink class="size-4" aria-hidden="true" />
+                <span class="sr-only">(opent in een nieuw tabblad)</span>
+            </a>
         </div>
 
         <p
-            v-if="gift.description"
-            class="leading-relaxed font-medium whitespace-pre-line"
-        >
-            {{ gift.description }}
-        </p>
-
-        <a
-            v-if="gift.shop_url"
-            :href="gift.shop_url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-1.5 self-start font-extrabold underline decoration-2 underline-offset-4"
-        >
-            Bekijk het in de webshop
-            <ExternalLink class="size-4" aria-hidden="true" />
-            <span class="sr-only">(opent in een nieuw tabblad)</span>
-        </a>
-
-        <div
             v-if="!gift.is_available"
-            class="rounded-3xl border-dashed bg-white p-5 text-center font-bold inked"
+            class="rounded-2xl bg-white p-4 text-center font-semibold inked"
         >
-            Iemand heeft dit cadeau al geregeld.
+            Dit cadeau is al geregeld.
             <Link
                 :href="listUrl"
-                class="mt-2 block underline decoration-2 underline-offset-4"
+                class="font-bold underline underline-offset-4"
             >
                 Kies een ander cadeau
             </Link>
-        </div>
+        </p>
 
         <form
             v-else
-            class="flex flex-col gap-5"
+            class="flex flex-col gap-6 rounded-3xl bg-white p-4 inked"
             novalidate
             @submit.prevent="submit"
         >
-            <div role="alert">
+            <div v-if="giftError" role="alert">
                 <InputError :message="giftError" />
             </div>
 
-            <fieldset v-if="gift.allows_purchase" class="flex flex-col gap-2.5">
-                <legend class="mb-2.5 font-display text-xl font-semibold">
-                    Hoe wil je geven?
-                </legend>
-
-                <label
-                    class="flex cursor-pointer items-start gap-3 rounded-3xl bg-white p-4 inked has-checked:bg-mint"
+            <fieldset v-if="gift.allows_purchase" class="flex flex-col gap-2">
+                <legend class="sr-only">Hoe wil je geven?</legend>
+                <div
+                    class="grid grid-cols-2 gap-1 rounded-2xl bg-cream p-1 inked"
                 >
-                    <input
-                        v-model="type"
-                        type="radio"
-                        name="type"
-                        value="contribution"
-                        class="mt-1 size-5 shrink-0 accent-ink"
-                    />
-                    <span class="flex flex-col gap-0.5">
-                        <span class="font-extrabold">
-                            {{
-                                gift.allows_partial_contributions
-                                    ? 'Geld geven, alleen of samen'
-                                    : 'Het bedrag overschrijven'
-                            }}
-                        </span>
-                        <span class="text-sm font-medium">
-                            Je schrijft het geld over en de ouders kopen het
-                            cadeau.
-                        </span>
-                    </span>
-                </label>
-
-                <label
-                    class="flex cursor-pointer items-start gap-3 rounded-3xl bg-white p-4 inked has-checked:bg-mint"
-                >
-                    <input
-                        v-model="type"
-                        type="radio"
-                        name="type"
-                        value="purchase"
-                        class="mt-1 size-5 shrink-0 accent-ink"
-                    />
-                    <span class="flex flex-col gap-0.5">
-                        <span class="font-extrabold"> Ik koop het zelf </span>
-                        <span class="text-sm font-medium">
-                            Het cadeau wordt voor jou gereserveerd. Je koopt en
-                            geeft het zelf, je schrijft niets over.
-                        </span>
-                    </span>
-                </label>
+                    <label
+                        v-for="option in [
+                            { value: 'contribution', label: 'Geld geven' },
+                            { value: 'purchase', label: 'Zelf kopen' },
+                        ]"
+                        :key="option.value"
+                        class="flex min-h-11 cursor-pointer items-center justify-center rounded-xl px-2 text-center font-bold has-checked:bg-ink has-checked:text-cream has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                    >
+                        <input
+                            v-model="type"
+                            type="radio"
+                            name="type"
+                            :value="option.value"
+                            class="sr-only"
+                        />
+                        {{ option.label }}
+                    </label>
+                </div>
+                <p v-if="isPurchase" class="text-sm">
+                    Het cadeau wordt voor je gereserveerd. Je koopt het zelf en
+                    schrijft niets over.
+                </p>
             </fieldset>
 
-            <div
-                v-if="!isPurchase"
-                class="flex flex-col gap-4 rounded-3xl bg-white p-4.5 chunky"
-            >
-                <div v-if="gift.pledged > 0" class="flex flex-col gap-2">
-                    <p
-                        class="flex flex-wrap justify-between gap-x-3 text-sm font-extrabold"
-                    >
-                        <span>
-                            {{
-                                gift.contributor_count === 1
-                                    ? '1 persoon gaf al'
-                                    : `${gift.contributor_count} mensen gaven al`
-                            }}
-                        </span>
-                        <span>
-                            {{ formatEuro(gift.pledged) }} van
-                            {{ formatEuro(gift.price) }}
-                        </span>
-                    </p>
-                    <div
-                        class="h-4 overflow-hidden rounded-full bg-cream inked"
-                        role="progressbar"
-                        :aria-valuenow="progress"
-                        aria-valuemin="0"
-                        aria-valuemax="100"
-                        aria-label="Hoeveel er al in de pot zit"
-                    >
-                        <div
-                            class="h-full bg-tangerine"
-                            :class="
-                                progress > 0 && progress < 100
-                                    ? 'border-r-[2.5px] border-ink'
-                                    : ''
-                            "
-                            :style="{ width: `${progress}%` }"
-                        />
-                    </div>
-                </div>
-
+            <template v-if="!isPurchase">
                 <AmountChoice
                     v-if="gift.allows_partial_contributions"
                     v-model="form.amount"
-                    legend="Hoeveel geef jij?"
-                    :amounts="quickAmounts"
-                    :rest="gift.remaining"
-                    :rest-label="
-                        gift.pledged > 0 ? 'De rest' : 'Het volledige bedrag'
-                    "
-                    :hint="
-                        gift.remaining < gift.price
-                            ? `Er is nog ${formatEuro(gift.remaining)} nodig. Meer kan je niet geven.`
-                            : null
-                    "
+                    :amounts="amounts"
                     :error="form.errors.amount"
                 />
-
-                <template v-else>
-                    <p class="font-display text-xl font-semibold">
+                <div v-else>
+                    <p class="font-bold">
                         Je geeft {{ formatEuro(gift.price) }}
                     </p>
-                    <p class="text-sm font-medium">
-                        Voor dit cadeau ligt het bedrag vast.
-                    </p>
                     <InputError :message="form.errors.amount" />
-                </template>
-            </div>
-
-            <NoteFields
-                v-model:together-with="form.together_with"
-                v-model:message="form.message"
-                :errors="form.errors"
-                :together-hint="`Zo staan jullie er allemaal bij, ook al doet één iemand de ${isPurchase ? 'reservatie' : 'overschrijving'}.`"
-            />
+                </div>
+            </template>
 
             <DonorFields
                 v-if="!user"
@@ -339,27 +245,30 @@ function submit() {
                 :errors="form.errors"
                 :mail-purpose="
                     isPurchase
-                        ? 'Hier krijg je de bevestiging van je reservatie.'
-                        : 'Hier krijg je de bevestiging en de betaalgegevens.'
+                        ? 'Hier krijg je de bevestiging.'
+                        : 'Hier krijg je de betaalgegevens.'
                 "
             />
 
-            <p v-else class="px-1 text-sm font-medium">
-                Je {{ isPurchase ? 'reserveert' : 'geeft' }} als
-                <span class="font-extrabold">{{ user.name }}</span
-                >. De bevestiging{{
-                    isPurchase ? '' : ' en de betaalgegevens'
-                }}
-                gaan naar {{ user.email }}.
-            </p>
+            <NoteFields
+                v-model:together-with="form.together_with"
+                v-model:message="form.message"
+                :errors="form.errors"
+            />
 
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="flex h-15 pressable items-center justify-center rounded-[20px] bg-tangerine px-4 font-display text-xl font-semibold chunky disabled:opacity-60"
-            >
-                {{ submitLabel }}
-            </button>
+            <div class="flex flex-col gap-2">
+                <button
+                    type="submit"
+                    :disabled="form.processing"
+                    class="flex h-14 pressable items-center justify-center rounded-2xl bg-tangerine px-4 font-display text-xl font-semibold chunky-sm disabled:opacity-60"
+                >
+                    {{ submitLabel }}
+                </button>
+                <p v-if="user" class="text-center text-sm text-bark">
+                    Je {{ isPurchase ? 'reserveert' : 'geeft' }} als
+                    {{ user.name }}.
+                </p>
+            </div>
         </form>
     </div>
 </template>

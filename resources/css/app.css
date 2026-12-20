@@ -274,11 +274,11 @@
 .public-theme [data-slot='input'],
 .public-theme textarea,
 .public-theme select {
-    border: 2.5px solid var(--color-ink);
-    border-radius: 14px;
+    border: 2px solid var(--color-ink);
+    border-radius: 12px;
     background: #ffffff;
     box-shadow: none;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .public-theme [data-slot='input'] {
@@ -313,7 +313,7 @@
 }
 
 .public-theme [data-slot='label'] {
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .public-theme [data-slot='badge'] {

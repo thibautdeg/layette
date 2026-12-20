@@ -202,12 +202,7 @@ function cancelContribution() {
                         v-if="contribution.qr_svg"
                         :qr-svg="contribution.qr_svg"
                         class="my-3"
-                    >
-                        <template #fallback>
-                            Liever zelf overtypen? Alle gegevens staan bij de
-                            betaalinstructies hieronder.
-                        </template>
-                    </PaymentQr>
+                    />
 
                     <p class="text-muted-foreground">
                         Referentie:

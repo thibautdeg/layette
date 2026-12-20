@@ -12,9 +12,9 @@ defineProps<{
 <template>
     <Link
         :href="href"
-        class="inline-flex h-11 pressable items-center gap-2 self-start rounded-2xl bg-white px-4 text-sm font-extrabold chunky-sm"
+        class="inline-flex min-h-11 items-center gap-1.5 self-start font-bold underline-offset-4 hover:underline"
     >
-        <ArrowLeft class="size-5" :stroke-width="2.6" aria-hidden="true" />
+        <ArrowLeft class="size-4" :stroke-width="2.6" aria-hidden="true" />
         {{ label }}
     </Link>
 </template>

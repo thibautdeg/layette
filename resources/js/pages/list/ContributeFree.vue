@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { PiggyBank } from '@lucide/vue';
 import { computed } from 'vue';
 import FreeContributionController from '@/actions/App/Http/Controllers/FreeContributionController';
 import GiftListController from '@/actions/App/Http/Controllers/GiftListController';
@@ -13,7 +12,7 @@ import { focusFirstError } from '@/lib/focusFirstError';
 import {
     centsToLocalEuroInput,
     euroInputToCents,
-    formatEuro,
+    formatEuroShort,
 } from '@/lib/money';
 
 const props = defineProps<{
@@ -27,10 +26,10 @@ const props = defineProps<{
 const page = usePage();
 const user = computed(() => page.props.auth.user);
 
-const quickAmounts = [1000, 2500, 5000, 10000];
+const amounts = [1000, 2500, 5000, 10000];
 
 const form = useForm({
-    amount: centsToLocalEuroInput(quickAmounts[0]),
+    amount: centsToLocalEuroInput(amounts[0]),
     message: '',
     together_with: '',
     name: '',
@@ -65,57 +64,34 @@ function submit() {
             label="Alle cadeaus"
         />
 
-        <div class="flex items-start gap-4">
-            <span
-                class="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-sun inked"
-                aria-hidden="true"
-            >
-                <PiggyBank class="size-8" :stroke-width="1.8" />
-            </span>
-            <div class="flex min-w-0 flex-col gap-1.5">
-                <h1
-                    class="font-display text-[2rem] leading-[1.05] font-bold tracking-tight"
-                >
-                    Zelf een bedrag kiezen
-                </h1>
-                <p class="leading-relaxed font-medium">
-                    Niet aan één cadeau gebonden. Het gaat naar de spaarpot van
-                    de kleine.
-                </p>
-            </div>
+        <div class="flex flex-col gap-2">
+            <h1 class="font-display text-3xl leading-tight font-bold">
+                Zelf een bedrag kiezen
+            </h1>
+            <p>Voor de spaarpot van de kleine.</p>
         </div>
 
-        <div
+        <p
             v-if="giftList.is_closed"
-            class="rounded-3xl border-dashed bg-white p-5 text-center font-bold inked"
+            class="rounded-2xl bg-white p-4 text-center font-semibold inked"
         >
-            De lijst is afgesloten. Er kunnen geen nieuwe bijdragen meer bij.
-        </div>
+            De lijst is afgesloten.
+        </p>
 
         <form
             v-else
-            class="flex flex-col gap-5"
+            class="flex flex-col gap-6 rounded-3xl bg-white p-4 inked"
             novalidate
             @submit.prevent="submit"
         >
-            <div role="alert">
+            <div v-if="giftError" role="alert">
                 <InputError :message="giftError" />
             </div>
 
-            <div class="rounded-3xl bg-white p-4.5 chunky">
-                <AmountChoice
-                    v-model="form.amount"
-                    legend="Hoeveel geef jij?"
-                    :amounts="quickAmounts"
-                    :error="form.errors.amount"
-                />
-            </div>
-
-            <NoteFields
-                v-model:together-with="form.together_with"
-                v-model:message="form.message"
-                :errors="form.errors"
-                together-hint="Zo staan jullie er allemaal bij, ook al doet één iemand de overschrijving."
+            <AmountChoice
+                v-model="form.amount"
+                :amounts="amounts"
+                :error="form.errors.amount"
             />
 
             <DonorFields
@@ -123,29 +99,33 @@ function submit() {
                 v-model:name="form.name"
                 v-model:email="form.email"
                 :errors="form.errors"
-                mail-purpose="Hier krijg je de bevestiging en de betaalgegevens."
+                mail-purpose="Hier krijg je de betaalgegevens."
             />
 
-            <p v-else class="px-1 text-sm font-medium">
-                Je geeft als
-                <span class="font-extrabold">{{ user.name }}</span
-                >. De bevestiging en de betaalgegevens gaan naar
-                {{ user.email }}.
-            </p>
+            <NoteFields
+                v-model:together-with="form.together_with"
+                v-model:message="form.message"
+                :errors="form.errors"
+            />
 
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="flex h-15 pressable items-center justify-center rounded-[20px] bg-tangerine px-4 font-display text-xl font-semibold chunky disabled:opacity-60"
-            >
-                {{
-                    form.processing
-                        ? 'Even geduld…'
-                        : selectedAmountCents > 0
-                          ? `Geef ${formatEuro(selectedAmountCents)}`
-                          : 'Bevestig mijn bijdrage'
-                }}
-            </button>
+            <div class="flex flex-col gap-2">
+                <button
+                    type="submit"
+                    :disabled="form.processing"
+                    class="flex h-14 pressable items-center justify-center rounded-2xl bg-tangerine px-4 font-display text-xl font-semibold chunky-sm disabled:opacity-60"
+                >
+                    {{
+                        form.processing
+                            ? 'Even geduld…'
+                            : selectedAmountCents > 0
+                              ? `Geef ${formatEuroShort(selectedAmountCents)}`
+                              : 'Geef'
+                    }}
+                </button>
+                <p v-if="user" class="text-center text-sm text-bark">
+                    Je geeft als {{ user.name }}.
+                </p>
+            </div>
         </form>
     </div>
 </template>

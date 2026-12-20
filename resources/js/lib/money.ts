@@ -5,6 +5,14 @@ export function formatEuro(cents: number): string {
     }).format(cents / 100);
 }
 
+export function formatEuroShort(cents: number): string {
+    return new Intl.NumberFormat('nl-BE', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    }).format(cents / 100);
+}
+
 export function centsToEuroInput(cents: number): string {
     return (cents / 100).toFixed(2);
 }
